@@ -18,6 +18,7 @@ Otomatik emir göndermez. Yatırım danışmanlığı değildir. Kâr, doğruluk
 - Supabase Edge Functions: `kpk-signals-cron`, `fear-greed`
 - Supabase veritabanı migration'ları
 - Telegram bildirim akışı (alıcı botu ve kanalına göre yapılandırılmalıdır)
+- Bitcoin On-Chain Wallet Intelligence: ayrı bir modül olarak Bitcoin adreslerinin Blockstream Esplora üzerinden gelen/giden hareketlerini izler. Kaynak kodu `feature/on-chain-whale-intelligence` dalında ve taslak PR #56 içindedir; ana dala henüz birleştirilmemiştir. Alıcı ortamında migration ve `onchain-wallet-scan` Edge Function dağıtımı gerekir. İlk sürümde tarama manuel başlatılır; otomatik tarama cron'u yoktur.
 
 Modüllerin kodda bulunması, alıcının altyapısında canlı çalıştıklarının kanıtı değildir.
 
@@ -64,11 +65,23 @@ Teslim tamamlandı olarak işaretlenmeden önce aşağıdakiler alıcı ortamın
 - Telegram test bildiriminin alıcı botu/kanalına ulaşması
 - Whale Radar migration sonrası olayların görüntülenmesi
 - Mobil ve masaüstü görünüm kontrolü
+- On-chain modülü kullanılacaksa migration ve `onchain-wallet-scan` deploy edilir; kullanıcı JWT doğrulaması, kullanıcılar arası RLS izolasyonu, manuel tarama, mempool'dan onaylı duruma geçiş ve işlem bağlantıları test edilir.
 - Üretim build sonucunun başarılı olması
 
 Build başarısı tek başına uçtan uca kabul testi değildir.
 
 ## 6. Bilinen teknik sınırlamalar / açık işler
+
+### Bitcoin On-Chain modülü — 2026-11-30 geliştirme dalı durumu
+
+- Kaynak kodu taslak PR #56 (`feature/on-chain-whale-intelligence`) içindedir; `main` dalına birleştirilmemiştir.
+- Build Check ve Edge Function type-check başarılıdır; bunlar canlı Supabase kabul testi değildir.
+- Satıcının canlı Supabase projesine migration uygulanmamış ve Edge Function deploy edilmemiştir.
+- İlk sürüm yalnızca Bitcoin ve Blockstream Esplora kullanır; hesap başına en fazla 10 adres izlenebilir.
+- Tarama kullanıcı tarafından manuel başlatılır; otomatik zamanlanmış tarama yoktur.
+- Son 25 onaylı işlem sayfası ve mevcut mempool sayfası taranır; eski geçmiş için sayfalama yoktur.
+- Alıcı ortamında migration, fonksiyon dağıtımı, RLS izolasyonu ve gerçek adresle kabul testi yapılmadan canlı/çalışır olarak tanıtılmamalıdır.
+
 
 **Mevcut satıcı ortamı için 2026-11-17 doğrulama notu:** GitHub `main` ile canlı Edge Function v12 kaynak dosyası birebir eşleşti. `kpk-signals-cron` cron görevi 5 dakikada bir aktif; incelenen son koşular başarılı. Fonksiyonun son incelenen yanıtı HTTP 200, `ok: true`, `errors: []` döndürdü. Telegram test mesajı ve gerçek LINK/USDT SELL sinyal bildirimi alıcı sohbetine ulaştı. Bu doğrulama yalnızca mevcut satıcı ortamını kapsar; alıcıya ait temiz kurulumun kabul testi yerine geçmez. `whale_events` tablosu kurulu ancak denetim anında 0 kayıt içeriyordu.
 
