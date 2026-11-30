@@ -119,8 +119,9 @@ Deno.serve(async (req) => {
         const net = netSatoshis(tx, wallet.address)
         if (!Number.isSafeInteger(net) || net === 0) return []
         const confirmed = tx.status?.confirmed === true
-        const blockTime = confirmed && Number.isFinite(tx.status?.block_time)
-          ? new Date(Number(tx.status?.block_time) * 1000).toISOString()
+        const rawBlockTime = tx.status?.block_time
+        const blockTime = confirmed && typeof rawBlockTime === 'number' && Number.isFinite(rawBlockTime)
+          ? new Date(rawBlockTime * 1000).toISOString()
           : null
         return [{
           wallet_id: wallet.id,
@@ -139,6 +140,20 @@ Deno.serve(async (req) => {
           .from('onchain_events')
           .upsert(rows, { onConflict: 'wallet_id,txid', ignoreDuplicates: true })
         if (upsertError) throw new Error(`event_save_failed: ${upsertError.message}`)
+
+        // A mempool transaction can later become confirmed. Update its status
+        // without changing the original detected_at timestamp or duplicating it.
+        const confirmedRows = rows.filter((row) => row.confirmed)
+        if (confirmedRows.length) {
+          for (const confirmedRow of confirmedRows) {
+            const { error: confirmationError } = await admin
+              .from('onchain_events')
+              .update({ confirmed: true, block_time: confirmedRow.block_time })
+              .eq('wallet_id', wallet.id)
+              .eq('txid', confirmedRow.txid)
+            if (confirmationError) throw new Error(`event_confirmation_failed: ${confirmationError.message}`)
+          }
+        }
       }
 
       await admin
