@@ -265,6 +265,7 @@ function Landing() {
           <a href="/whale">{t("whaleRadar")}</a>
           <a href="/exchange">{t("exchangeCompare")}</a>
           <a href="/radar">Piyasa Röntgeni</a>
+          <a href="/onchain">On-Chain</a>
           {isAdmin && <a href="/branding">Marka ayarları</a>}
           {isAdmin && <a href="/admin/users">Kullanıcı yönetimi</a>}
           <a href="#pricing">{t("pricing")}</a>
@@ -333,6 +334,7 @@ function Landing() {
             <a href="/whale" onClick={() => setMenuOpen(false)}>{t("whaleRadar")}</a>
             <a href="/exchange" onClick={() => setMenuOpen(false)}>{t("exchangeCompare")}</a>
             <a href="/radar" onClick={() => setMenuOpen(false)}>Piyasa Röntgeni</a>
+            <a href="/onchain" onClick={() => setMenuOpen(false)}>On-Chain Wallet Intelligence</a>
             {isAdmin && <a href="/admin/users" onClick={() => setMenuOpen(false)}>Kullanıcı yönetimi</a>}
             <a href="#pricing" onClick={() => setMenuOpen(false)}>{t("pricing")}</a>
           </div>
