@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowLeft, ExternalLink, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
+import { ExternalLink, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useBranding } from "../branding";
 
@@ -132,9 +132,9 @@ function OnchainWalletPage() {
       return;
     }
     const failures = Array.isArray(data?.results) ? data.results.filter((row: { error?: string }) => row.error) : [];
-    if (failures.length) setError(`${failures.length} adres taranamadı. Adres satırındaki hata ayrıntısını kontrol et.`);
-    else setNotice(`Tarama tamamlandı. Kaydedilen yeni/görülen hareket: ${Number(data?.processed_events ?? 0)}.`);
     await loadData();
+    if (failures.length) setError(`${failures.length} adres taranamadı. Adres satırındaki hata ayrıntısını kontrol et.`);
+    else setNotice(`Tarama tamamlandı. Kontrol edilen hareket: ${Number(data?.processed_events ?? 0)}.`);
   };
 
   const removeWallet = async (id: string) => {
