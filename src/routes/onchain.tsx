@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { ArrowLeft, ExternalLink, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useBranding } from "../branding";
@@ -84,16 +85,16 @@ function OnchainWalletPage() {
         .limit(100),
     ]);
 
-    if (walletResult.error) setError(walletResult.error.message);
-    else setWallets((walletResult.data ?? []) as WalletRow[]);
-    if (eventResult.error) setError((current) => current ?? eventResult.error.message);
-    else setEvents((eventResult.data ?? []) as EventRow[]);
+    const loadErrors = [walletResult.error?.message, eventResult.error?.message].filter(Boolean);
+    if (loadErrors.length) setError(loadErrors.join(" · "));
+    if (!walletResult.error) setWallets((walletResult.data ?? []) as WalletRow[]);
+    if (!eventResult.error) setEvents((eventResult.data ?? []) as EventRow[]);
     setLoading(false);
   }, []);
 
   useEffect(() => { void loadData(); }, [loadData]);
 
-  const addWallet = async (event: React.FormEvent) => {
+  const addWallet = async (event: FormEvent) => {
     event.preventDefault();
     if (!userId || !address.trim()) return;
     if (wallets.length >= 10) {
