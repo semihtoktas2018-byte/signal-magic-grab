@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/kpk-signals-cron/**"
+      - "supabase/functions/onchain-wallet-scan/**"
       - ".github/workflows/edge-function-check.yml"
 
 jobs:
@@ -20,3 +21,6 @@ jobs:
 
       - name: Type-check kpk-signals-cron
         run: deno check supabase/functions/kpk-signals-cron/index.ts
+
+      - name: Type-check onchain-wallet-scan
+        run: deno check supabase/functions/onchain-wallet-scan/index.ts
