@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
         .eq('id', wallet.id)
         .eq('user_id', authData.user.id)
 
-      savedTotal += rows.length
+      processedTotal += rows.length
       results.push({ wallet_id: wallet.id, scanned_transactions: transactions.length, processed_events: rows.length })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'scan_failed'
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
     chain: 'bitcoin',
     provider: 'Blockstream Esplora',
     scanned_wallets: wallets.length,
-    processed_events: savedTotal,
+    processed_events: processedTotal,
     history_limit: 'latest confirmed transactions and current mempool page only; older history pagination is not included in this first version',
     results,
   })
