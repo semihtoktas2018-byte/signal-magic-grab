@@ -133,7 +133,7 @@ function OnchainWalletPage() {
     }
     const failures = Array.isArray(data?.results) ? data.results.filter((row: { error?: string }) => row.error) : [];
     if (failures.length) setError(`${failures.length} adres taranamadı. Adres satırındaki hata ayrıntısını kontrol et.`);
-    else setNotice(`Tarama tamamlandı. Kaydedilen yeni/görülen hareket: ${Number(data?.saved_events ?? 0)}.`);
+    else setNotice(`Tarama tamamlandı. Kaydedilen yeni/görülen hareket: ${Number(data?.processed_events ?? 0)}.`);
     await loadData();
   };
 
