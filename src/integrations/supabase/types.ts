@@ -14,6 +14,92 @@ export type Database = {
   }
   public: {
     Tables: {
+      onchain_events: {
+        Row: {
+          amount_native: number
+          asset: string
+          block_time: string | null
+          chain: string
+          confirmed: boolean
+          detected_at: string
+          direction: string
+          id: string
+          txid: string
+          wallet_id: string
+        }
+        Insert: {
+          amount_native: number
+          asset?: string
+          block_time?: string | null
+          chain?: string
+          confirmed?: boolean
+          detected_at?: string
+          direction: string
+          id?: string
+          txid: string
+          wallet_id: string
+        }
+        Update: {
+          amount_native?: number
+          asset?: string
+          block_time?: string | null
+          chain?: string
+          confirmed?: boolean
+          detected_at?: string
+          direction?: string
+          id?: string
+          txid?: string
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onchain_events_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "onchain_wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onchain_wallets: {
+        Row: {
+          address: string
+          chain: string
+          created_at: string
+          id: string
+          is_active: boolean
+          label: string | null
+          last_error: string | null
+          last_scanned_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address: string
+          chain?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          last_error?: string | null
+          last_scanned_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          chain?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          last_error?: string | null
+          last_scanned_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       exchange_prices: {
         Row: {
           bybit_price: number

@@ -73,6 +73,7 @@ Her alıcı kendi Telegram bot token'ını ve hedef kanal/grup kimliğini (`TELE
      supabase db push          # migration'ları uygular
      supabase functions deploy kpk-signals-cron
      supabase functions deploy fear-greed
+     supabase functions deploy onchain-wallet-scan
      ```
 3. **`config.toml`**: `project_id` sizin ref'iniz olmalı. Bu repoda örnek proje kimliği kullanılır; gerçek Supabase bağlantısı `.env` ve Vault secret'larından gelir.
 4. **Edge Function Secrets**'i girin (bkz. 1b).
@@ -80,6 +81,22 @@ Her alıcı kendi Telegram bot token'ını ve hedef kanal/grup kimliğini (`TELE
 > `config.toml` içinde her iki fonksiyon için `verify_jwt = false` ayarlıdır:
 > `kpk-signals-cron` kendi `x-cron-secret` kontrolünü yapar; `fear-greed` herkese
 > açık salt-okunur uçtur.
+
+---
+
+## 2a. Bitcoin On-Chain Wallet Intelligence
+
+The optional `onchain-wallet-scan` Edge Function is separate from the exchange-trade Whale Radar.
+
+- Apply the included migration `20261130120000_create_onchain_wallet_tracking.sql` with `supabase db push`.
+- Deploy the function with `supabase functions deploy onchain-wallet-scan`.
+- Keep `verify_jwt = true` for this function. It requires a valid signed-in user's access token and scans only that user's active tracked addresses.
+- The first version supports Bitcoin addresses through the public Blockstream Esplora API. Each account can track up to 10 addresses.
+- Scans are started manually from the On-Chain page. **No recurring cron schedule is included for this scanner.**
+- The scanner reads the latest confirmed transaction page and the current mempool page only. Older-history pagination is not implemented.
+- No Blockstream API key is required for the public endpoint, but rate limits and availability of the public service remain external dependencies.
+
+After deployment, sign in as a normal user, add a Bitcoin address you are authorized to monitor, run a manual scan, and verify that only that user's wallet and event rows are visible. Also verify mempool-to-confirmed status updates and the Blockstream transaction links. Do not treat a successful Edge Function type-check as live acceptance.
 
 ---
 

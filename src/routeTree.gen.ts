@@ -17,6 +17,7 @@ import { Route as PerformanceRouteImport } from './routes/performance'
 import { Route as SignalsRouteImport } from './routes/signals'
 import { Route as WhaleRouteImport } from './routes/whale'
 import { Route as RadarRouteImport } from './routes/radar'
+import { Route as OnchainRouteImport } from './routes/onchain'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const RadarRoute = RadarRouteImport.update({
   path: '/radar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnchainRoute = OnchainRouteImport.update({
+  id: '/onchain',
+  path: '/onchain',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/admin/users',
   path: '/admin/users',
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/signals': typeof SignalsRoute
   '/whale': typeof WhaleRoute
   '/radar': typeof RadarRoute
+  '/onchain': typeof OnchainRoute
   '/admin/users': typeof AdminUsersRoute
 }
 export interface FileRoutesByTo {
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/performance': typeof PerformanceRoute
   '/signals': typeof SignalsRoute
   '/whale': typeof WhaleRoute
+  '/onchain': typeof OnchainRoute
   '/admin/users': typeof AdminUsersRoute
 }
 export interface FileRoutesById {
@@ -108,6 +116,7 @@ export interface FileRouteTypes {
     | '/signals'
     | '/whale'
     | '/radar'
+    | '/onchain'
     | '/admin/users'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/performance'
     | '/signals'
     | '/whale'
+    | '/onchain'
     | '/admin/users'
   id:
     | '__root__'
@@ -140,6 +150,7 @@ export interface RootRouteChildren {
   SignalsRoute: typeof SignalsRoute
   WhaleRoute: typeof WhaleRoute
   RadarRoute: typeof RadarRoute
+  OnchainRoute: typeof OnchainRoute
   AdminUsersRoute: typeof AdminUsersRoute
 }
 
@@ -201,6 +212,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RadarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onchain': {
+      id: '/onchain'
+      path: '/onchain'
+      fullPath: '/onchain'
+      preLoaderRoute: typeof OnchainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/admin/users'
@@ -220,6 +238,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignalsRoute: SignalsRoute,
   WhaleRoute: WhaleRoute,
   RadarRoute: RadarRoute,
+  OnchainRoute: OnchainRoute,
   AdminUsersRoute: AdminUsersRoute,
 }
 export const routeTree = rootRouteImport

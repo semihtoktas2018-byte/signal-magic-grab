@@ -10,3 +10,7 @@ verify_jwt = false
 # JWT doğrulaması kapalı, CORS fonksiyon içinde ele alınır.
 [functions.fear-greed]
 verify_jwt = false
+
+# Authenticated on-chain wallet scanner. Requests must carry a valid user JWT.
+[functions.onchain-wallet-scan]
+verify_jwt = true
