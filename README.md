@@ -13,8 +13,13 @@ KELTOŞ, kripto varlıklar için teknik gösterge tabanlı BUY / SELL / WAIT sin
 - Whale Radar: Bybit Spot son 60 ve USDT perpetual (Linear) son 1.000 işlem içinde tanımlı eşik üzerindeki tekil işlemleri ayrı piyasa etiketiyle izleme. Bu özellik cüzdan takibi veya tüm piyasa balina akışı değildir.
 - Fear & Greed verisi için ayrı Supabase Edge Function.
 - Telegram bildirim entegrasyonu (kanal ve bot yapılandırması gerekir).
+- Bitcoin On-Chain Wallet Intelligence (ayrı modül): kullanıcıya ait Bitcoin adreslerinin Blockstream Esplora üzerinden gelen/giden hareketlerini izler. İlk sürümde hesap başına en fazla 10 adres ve manuel tarama vardır; otomatik cron ve eski işlem geçmişi sayfalaması yoktur. Modül taslak PR #56 geliştirme dalındadır ve henüz canlı Supabase'e deploy edilmemiştir.
 
 **Veri kaynağı ve çalışma durumu:** Kodda Bybit, OKX ve alternative.me entegrasyonları bulunur. Ancak bu depodaki kaynak kodun varlığı, alıcı ortamında API erişiminin, Supabase cron'unun, Telegram teslimatının veya canlı panelin çalıştığını tek başına kanıtlamaz. Bunlar kurulum sonrasında ayrıca doğrulanmalıdır.
+
+### On-chain modülünün kurulum sınırı
+
+Bitcoin On-Chain modülü için `feature/on-chain-whale-intelligence` dalındaki kaynak kod, migration ve Edge Function dosyaları kullanılmalıdır. Bu dal ana dala henüz birleştirilmemiştir. Alıcı ortamında migration uygulanıp `onchain-wallet-scan` fonksiyonu deploy edilmeden özellik çalışır durumda değildir. Tarama kullanıcı tarafından manuel başlatılır.
 
 ## Teknoloji
 
