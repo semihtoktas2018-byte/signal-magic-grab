@@ -107,10 +107,10 @@ Deno.serve(async (req) => {
     .limit(10)
 
   if (walletError) return json({ error: 'wallet_query_failed', detail: walletError.message }, 500)
-  if (!wallets?.length) return json({ scanned_wallets: 0, saved_events: 0, results: [] })
+  if (!wallets?.length) return json({ scanned_wallets: 0, processed_events: 0, results: [] })
 
-  const results: Array<{ wallet_id: string; scanned_transactions?: number; saved_events?: number; error?: string }> = []
-  let savedTotal = 0
+  const results: Array<{ wallet_id: string; scanned_transactions?: number; processed_events?: number; error?: string }> = []
+  let processedTotal = 0
 
   for (const wallet of wallets as Wallet[]) {
     try {
@@ -163,7 +163,7 @@ Deno.serve(async (req) => {
         .eq('user_id', authData.user.id)
 
       savedTotal += rows.length
-      results.push({ wallet_id: wallet.id, scanned_transactions: transactions.length, saved_events: rows.length })
+      results.push({ wallet_id: wallet.id, scanned_transactions: transactions.length, processed_events: rows.length })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'scan_failed'
       await admin
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
     chain: 'bitcoin',
     provider: 'Blockstream Esplora',
     scanned_wallets: wallets.length,
-    saved_events: savedTotal,
+    processed_events: savedTotal,
     history_limit: 'latest confirmed transactions and current mempool page only; older history pagination is not included in this first version',
     results,
   })
