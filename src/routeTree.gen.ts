@@ -14,9 +14,9 @@ import { Route as BrandingRouteImport } from './routes/branding'
 import { Route as ExchangeRouteImport } from './routes/exchange'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PerformanceRouteImport } from './routes/performance'
+import { Route as RadarRouteImport } from './routes/radar'
 import { Route as SignalsRouteImport } from './routes/signals'
 import { Route as WhaleRouteImport } from './routes/whale'
-import { Route as RadarRouteImport } from './routes/radar'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 
 const IndexRoute = IndexRouteImport.update({
@@ -44,6 +44,11 @@ const PerformanceRoute = PerformanceRouteImport.update({
   path: '/performance',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RadarRoute = RadarRouteImport.update({
+  id: '/radar',
+  path: '/radar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignalsRoute = SignalsRouteImport.update({
   id: '/signals',
   path: '/signals',
@@ -52,11 +57,6 @@ const SignalsRoute = SignalsRouteImport.update({
 const WhaleRoute = WhaleRouteImport.update({
   id: '/whale',
   path: '/whale',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RadarRoute = RadarRouteImport.update({
-  id: '/radar',
-  path: '/radar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -71,9 +71,9 @@ export interface FileRoutesByFullPath {
   '/exchange': typeof ExchangeRoute
   '/login': typeof LoginRoute
   '/performance': typeof PerformanceRoute
+  '/radar': typeof RadarRoute
   '/signals': typeof SignalsRoute
   '/whale': typeof WhaleRoute
-  '/radar': typeof RadarRoute
   '/admin/users': typeof AdminUsersRoute
 }
 export interface FileRoutesByTo {
@@ -82,6 +82,7 @@ export interface FileRoutesByTo {
   '/exchange': typeof ExchangeRoute
   '/login': typeof LoginRoute
   '/performance': typeof PerformanceRoute
+  '/radar': typeof RadarRoute
   '/signals': typeof SignalsRoute
   '/whale': typeof WhaleRoute
   '/admin/users': typeof AdminUsersRoute
@@ -93,6 +94,7 @@ export interface FileRoutesById {
   '/exchange': typeof ExchangeRoute
   '/login': typeof LoginRoute
   '/performance': typeof PerformanceRoute
+  '/radar': typeof RadarRoute
   '/signals': typeof SignalsRoute
   '/whale': typeof WhaleRoute
   '/admin/users': typeof AdminUsersRoute
@@ -105,9 +107,9 @@ export interface FileRouteTypes {
     | '/exchange'
     | '/login'
     | '/performance'
+    | '/radar'
     | '/signals'
     | '/whale'
-    | '/radar'
     | '/admin/users'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -116,6 +118,7 @@ export interface FileRouteTypes {
     | '/exchange'
     | '/login'
     | '/performance'
+    | '/radar'
     | '/signals'
     | '/whale'
     | '/admin/users'
@@ -126,6 +129,7 @@ export interface FileRouteTypes {
     | '/exchange'
     | '/login'
     | '/performance'
+    | '/radar'
     | '/signals'
     | '/whale'
     | '/admin/users'
@@ -137,9 +141,9 @@ export interface RootRouteChildren {
   ExchangeRoute: typeof ExchangeRoute
   LoginRoute: typeof LoginRoute
   PerformanceRoute: typeof PerformanceRoute
+  RadarRoute: typeof RadarRoute
   SignalsRoute: typeof SignalsRoute
   WhaleRoute: typeof WhaleRoute
-  RadarRoute: typeof RadarRoute
   AdminUsersRoute: typeof AdminUsersRoute
 }
 
@@ -180,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PerformanceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/radar': {
+      id: '/radar'
+      path: '/radar'
+      fullPath: '/radar'
+      preLoaderRoute: typeof RadarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signals': {
       id: '/signals'
       path: '/signals'
@@ -192,13 +203,6 @@ declare module '@tanstack/react-router' {
       path: '/whale'
       fullPath: '/whale'
       preLoaderRoute: typeof WhaleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/radar': {
-      id: '/radar'
-      path: '/radar'
-      fullPath: '/radar'
-      preLoaderRoute: typeof RadarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/users': {
@@ -217,9 +221,9 @@ const rootRouteChildren: RootRouteChildren = {
   ExchangeRoute: ExchangeRoute,
   LoginRoute: LoginRoute,
   PerformanceRoute: PerformanceRoute,
+  RadarRoute: RadarRoute,
   SignalsRoute: SignalsRoute,
   WhaleRoute: WhaleRoute,
-  RadarRoute: RadarRoute,
   AdminUsersRoute: AdminUsersRoute,
 }
 export const routeTree = rootRouteImport
