@@ -22,6 +22,7 @@ export type Database = {
           okx_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bybit_price: number
           coin: string
@@ -47,6 +48,7 @@ export type Database = {
           telegram_user_id: string | null
           telegram_username: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -81,6 +83,7 @@ export type Database = {
           score_band: string | null
           signal: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           coin: string
@@ -122,6 +125,7 @@ export type Database = {
           updated_at: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           classification: string
           created_at?: string
@@ -143,16 +147,15 @@ export type Database = {
       whale_events: {
         Row: {
           amount_usd: number
-          category: string
           coin: string
           created_at: string
           id: string
           price: number
           side: string
         }
+        ComputedFields: never
         Insert: {
           amount_usd: number
-          category?: string
           coin: string
           created_at?: string
           id?: string
@@ -161,7 +164,6 @@ export type Database = {
         }
         Update: {
           amount_usd?: number
-          category?: string
           coin?: string
           created_at?: string
           id?: string
