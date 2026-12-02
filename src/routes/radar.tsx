@@ -35,11 +35,34 @@ interface MarketSnapshot {
 }
 
 async function bybit<T>(path: string): Promise<ApiEnvelope<T>> {
-  const response = await fetch(`https://api.bybit.tr${path}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const body = (await response.json()) as ApiEnvelope<T>;
-  if (body.retCode !== 0) throw new Error(body.retMsg || `Bybit retCode ${body.retCode}`);
-  return body;
+  // Turkey endpoint is primary. Fall back to Bybit's documented global mainnet
+  // endpoint only when the regional host is unavailable (404, 5xx, or network error).
+  const hosts = ["https://api.bybit.tr", "https://api.bybit.com"];
+  let lastError: Error | null = null;
+
+  for (let index = 0; index < hosts.length; index += 1) {
+    const host = hosts[index];
+    let response: Response;
+    try {
+      response = await fetch(`${host}${path}`, { cache: "no-store" });
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error("Bybit bağlantı hatası");
+      if (index === 0) continue;
+      throw lastError;
+    }
+
+    if (!response.ok) {
+      lastError = new Error(`HTTP ${response.status} (${host})`);
+      if (index === 0 && (response.status === 404 || response.status >= 500)) continue;
+      throw lastError;
+    }
+
+    const body = (await response.json()) as ApiEnvelope<T>;
+    if (body.retCode !== 0) throw new Error(body.retMsg || `Bybit retCode ${body.retCode}`);
+    return body;
+  }
+
+  throw lastError || new Error("Bybit piyasa verisi alınamadı");
 }
 
 async function loadSnapshot(symbol: SymbolCode): Promise<MarketSnapshot> {
