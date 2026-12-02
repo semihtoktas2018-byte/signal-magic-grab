@@ -39,7 +39,7 @@ async function fetchWhaleEvents(): Promise<WhaleEvent[]> {
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) return [];
-    return (data ?? []) as WhaleEvent[];
+    return (data ?? []) as unknown as WhaleEvent[];
   } catch {
     return [];
   }
