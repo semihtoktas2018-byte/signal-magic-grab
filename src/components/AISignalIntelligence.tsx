@@ -22,7 +22,7 @@ import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 /* ============================================================
  * MARKET DATA & SIGNAL OVERVIEW
  * Tüm veriler gerçek kaynaklardan gelir:
- *  - Binance ticker/24hr (canlı fiyat + 24s değişim, doğrudan API)
+ *  - Binance ticker/24hr; erişilemezse Bybit V5 public ticker (canlı fiyat + 24s değişim)
  *  - kpk_signals      (üretilmiş gerçek sinyaller + sonuçları)
  *  - whale_events     (gerçek balina işlemleri)
  * Gerçek kaynağı olmayan hiçbir kutuda uydurma değer gösterilmez.
@@ -150,7 +150,7 @@ function useRealData() {
   return { signals, whales, loaded };
 }
 
-/* ---------- Canlı fiyatlar (gerçek: Binance ticker/24hr, doğrudan API) ---------- */
+/* ---------- Canlı fiyatlar: Binance primary, Bybit public API fallback ---------- */
 const BINANCE_SYMBOLS = [
   "BTCUSDT",
   "ETHUSDT",
@@ -163,12 +163,60 @@ const BINANCE_SYMBOLS = [
   "LINKUSDT",
 ];
 const BINANCE_HOSTS = ["https://api.binance.com", "https://data-api.binance.vision"];
+const BYBIT_MARKET_HOSTS = ["https://api.bybit.tr", "https://api.bybit.com"];
+
+async function fetchBybitTicker(symbol: string): Promise<PriceRow | null> {
+  for (let index = 0; index < BYBIT_MARKET_HOSTS.length; index += 1) {
+    const host = BYBIT_MARKET_HOSTS[index];
+    let response: Response;
+    try {
+      response = await fetch(
+        `${host}/v5/market/tickers?category=linear&symbol=${encodeURIComponent(symbol)}`,
+        { cache: "no-store" }
+      );
+    } catch {
+      if (index === 0) continue;
+      return null;
+    }
+
+    if (!response.ok) {
+      if (index === 0 && (response.status === 404 || response.status >= 500)) continue;
+      return null;
+    }
+
+    try {
+      const body = (await response.json()) as {
+        retCode: number;
+        time?: number;
+        result?: { list?: Array<{ symbol: string; lastPrice: string; price24hPcnt: string }> };
+      };
+      if (body.retCode !== 0) return null;
+      const row = body.result?.list?.[0];
+      if (!row) return null;
+      const price = Number(row.lastPrice);
+      const change = Number(row.price24hPcnt) * 100;
+      if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(change)) return null;
+      const timestamp = Number(body.time);
+      return {
+        coin: row.symbol,
+        price,
+        change_pct: change,
+        updated_at: Number.isFinite(timestamp) && timestamp > 0
+          ? new Date(timestamp).toISOString()
+          : new Date().toISOString(),
+      };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 async function fetchBinanceTickers(): Promise<PriceRow[]> {
   const q = encodeURIComponent(JSON.stringify(BINANCE_SYMBOLS));
   for (const host of BINANCE_HOSTS) {
     try {
-      const res = await fetch(`${host}/api/v3/ticker/24hr?symbols=${q}`);
+      const res = await fetch(`${host}/api/v3/ticker/24hr?symbols=${q}`, { cache: "no-store" });
       if (!res.ok) continue;
       const rows = (await res.json()) as Array<{
         symbol: string;
@@ -176,17 +224,23 @@ async function fetchBinanceTickers(): Promise<PriceRow[]> {
         priceChangePercent: string;
       }>;
       const now = new Date().toISOString();
-      return rows.map((r) => ({
-        coin: r.symbol,
-        price: Number(r.lastPrice),
-        change_pct: Number(r.priceChangePercent),
-        updated_at: now,
-      }));
+      const validRows = rows
+        .filter((row) => Number.isFinite(Number(row.lastPrice)) && Number(row.lastPrice) > 0 && Number.isFinite(Number(row.priceChangePercent)))
+        .map((row) => ({
+          coin: row.symbol,
+          price: Number(row.lastPrice),
+          change_pct: Number(row.priceChangePercent),
+          updated_at: now,
+        }));
+      if (validRows.length > 0) return validRows;
     } catch {
-      // sıradaki host denenir; asla uydurma değer üretilmez
+      // Binance'ın ikinci public market-data adresi denenir.
     }
   }
-  return [];
+
+  // Binance erişilemezse aynı gerçek 24 saatlik alanları Bybit V5'ten al.
+  const fallbackRows = await Promise.all(BINANCE_SYMBOLS.map((symbol) => fetchBybitTicker(symbol)));
+  return fallbackRows.filter((row): row is PriceRow => row !== null);
 }
 
 function useLivePrices() {
@@ -418,7 +472,7 @@ export default function AISignalIntelligence() {
 
         {/* Top grid: canlı fiyatlar / sinyaller / analiz */}
         <div className="aic-top">
-          {/* Canlı fiyatlar (gerçek: Binance ticker/24hr) */}
+          {/* Canlı fiyatlar (gerçek: Binance ticker/24hr, Bybit V5 fallback) */}
           <motion.div
             className="glass aic-pulse"
             initial="hidden"
