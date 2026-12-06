@@ -174,23 +174,7 @@ export type Database = {
       }
     }
     Views: {
-      public_signal_feed: {
-        Row: {
-          closed_at: string | null
-          coin: string
-          components: Json | null
-          created_at: string
-          entry_snapshot: number | null
-          id: string
-          price: number
-          quality: string | null
-          result: string
-          score: number
-          score_band: string | null
-          signal: string
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       [_ in never]: never
