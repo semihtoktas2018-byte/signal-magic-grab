@@ -199,7 +199,7 @@ function resultLabel(r: Signal["result"]) {
 }
 
 async function loadSignals(): Promise<Signal[]> {
-  const { data, error } = await supabase.from("kpk_signals").select("*").order("created_at", { ascending: false }).limit(60);
+  const { data, error } = await supabase.from("public_signal_feed").select("*").order("created_at", { ascending: false }).limit(60);
   if (error) throw error;
   const allSignals = (data as Signal[]) || [];
     const latestByCoin: Record<string, Signal> = {};
@@ -211,7 +211,7 @@ async function loadSignals(): Promise<Signal[]> {
     const latest = Object.values(latestByCoin);
     // Ayrıca tüm bekleyen (açık) kayıtlar — eski olsalar bile.
     const { data: pendingData, error: pendingError } = await supabase
-      .from("kpk_signals")
+      .from("public_signal_feed")
       .select("*")
       .eq("result", "bekliyor")
       .order("created_at", { ascending: false });
