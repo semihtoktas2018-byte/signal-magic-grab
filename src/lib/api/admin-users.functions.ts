@@ -54,11 +54,17 @@ export const listDeploymentUsers = createServerFn({ method: "GET" })
     };
   });
 
+// Only the verified primary owner account may send new user invitations.
+const PRIMARY_ADMIN_USER_ID = "3124d86a-3436-412b-b3f1-6f86e85c208b";
+
 export const inviteDeploymentUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ email: z.string().trim().email().max(254) }))
   .handler(async ({ context, data }) => {
     await assertDeploymentAdmin(context);
+    if (context.claims?.sub !== PRIMARY_ADMIN_USER_ID) {
+      throw new Error("Yeni kullanıcı davet etme yetkisi yalnızca ana yöneticiye aittir.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: invited, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email);
     if (error) throw new Error("Davet gönderilemedi: " + error.message);
