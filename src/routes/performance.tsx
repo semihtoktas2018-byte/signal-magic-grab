@@ -113,7 +113,7 @@ async function loadSignals(since: Date): Promise<Signal[]> {
   const PAGE = 1000;
   const all: Signal[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase.from("kpk_signals").select("*")
+    const { data, error } = await supabase.from("public_signal_feed").select("*")
       .gte("created_at", since.toISOString()).order("created_at", { ascending: false })
       .range(from, from + PAGE - 1);
     if (error) throw error;
@@ -130,7 +130,7 @@ async function loadStalePending(): Promise<Signal[]> {
   const all: Signal[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
-      .from("kpk_signals")
+      .from("public_signal_feed")
       .select("*")
       .eq("result", "bekliyor")
       .lt("created_at", cutoff)
