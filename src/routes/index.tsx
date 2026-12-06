@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Bell, Menu, X } from "lucide-react";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 
 const AISignalIntelligence = lazy(() => import("@/components/AISignalIntelligence"));
