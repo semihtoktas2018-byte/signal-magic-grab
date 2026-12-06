@@ -59,7 +59,7 @@ interface MergedSignal {
 async function fetchMergedSignals(): Promise<MergedSignal[]> {
   try {
     const { data, error } = await supabase
-      .from("kpk_signals")
+      .from("public_signal_feed")
       .select("coin,signal,price,created_at,result,score")
       .order("created_at", { ascending: true })
       .limit(500);
