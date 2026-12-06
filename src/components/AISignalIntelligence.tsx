@@ -124,7 +124,7 @@ function useRealData() {
     const load = async () => {
       const [s, w] = await Promise.all([
         supabase
-          .from("kpk_signals")
+          .from("public_signal_feed")
           .select("id,coin,signal,score,quality,price,result,created_at")
           .order("created_at", { ascending: false })
           .limit(300),
