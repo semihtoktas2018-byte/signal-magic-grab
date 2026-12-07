@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase as generatedClient } from "@/integrations/supabase/client";
+import { dataClient } from "@/lib/data-client";
 import type { Database } from "@/integrations/supabase/types";
 
-// The existing SQL view can precede regenerated Cloud types. Preserve the
-// generated client and describe only the projection declared in its migration.
+// The existing SQL view can precede regenerated Cloud types. Describe only
+// the sanitized projection declared in its migration on the external client.
 type SignalFeedDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Views"> & {
     Views: Database["public"]["Views"] & {
@@ -15,4 +16,6 @@ type SignalFeedDatabase = Omit<Database, "public"> & {
   };
 };
 
-export const supabase = generatedClient as unknown as SupabaseClient<SignalFeedDatabase>;
+// Managed authentication remains unchanged; public data uses the external project.
+export const supabase = generatedClient;
+export const dataSupabase = dataClient as unknown as SupabaseClient<SignalFeedDatabase>;

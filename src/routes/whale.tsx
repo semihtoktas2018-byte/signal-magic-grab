@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
-import { supabase } from "@/integrations/supabase/client";
+import { dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 
 export const Route = createFileRoute("/whale")({
@@ -33,7 +33,7 @@ interface WhaleEvent {
 
 async function fetchWhaleEvents(): Promise<WhaleEvent[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await dataSupabase
       .from("whale_events")
       .select("id,coin,side,category,amount_usd,price,created_at")
       .order("created_at", { ascending: false })

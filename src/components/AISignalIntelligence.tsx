@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
-import { supabase } from "@/lib/typed-supabase";
+import { dataSupabase } from "@/lib/typed-supabase";
 import {
   Activity,
   Brain,
@@ -123,12 +123,12 @@ function useRealData() {
     let cancelled = false;
     const load = async () => {
       const [s, w] = await Promise.all([
-        supabase
+        dataSupabase
           .from("public_signal_feed")
           .select("id,coin,signal,score,quality,price,result,created_at")
           .order("created_at", { ascending: false })
           .limit(300),
-        supabase
+        dataSupabase
           .from("whale_events")
           .select("id,coin,side,amount_usd,created_at")
           .order("created_at", { ascending: false })
@@ -288,7 +288,7 @@ function useFearGreed() {
     const load = async () => {
       try {
         // Uygulama kendi projesindeki 'fear-greed' Edge Function
-        const { data: body, error } = await supabase.functions.invoke("fear-greed");
+        const { data: body, error } = await dataSupabase.functions.invoke("fear-greed");
         if (cancelled) return;
         if (error || !body) throw new Error("fng_invoke_failed");
         const raw = (body as { data?: unknown }).data;

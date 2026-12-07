@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/typed-supabase";
+import { dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 import { calculatePerformanceSummary, getTradeLevels } from "@/lib/signal-math";
@@ -77,7 +77,7 @@ interface LivePriceSnapshot {
 }
 
 async function fetchLivePrices(): Promise<LivePriceSnapshot> {
-  const { data, error } = await supabase
+  const { data, error } = await dataSupabase
     .from("exchange_prices")
     .select("coin, bybit_price, updated_at");
   if (error) return { prices: {}, updatedAtByCoin: {} };
@@ -113,7 +113,7 @@ async function loadSignals(since: Date): Promise<Signal[]> {
   const PAGE = 1000;
   const all: Signal[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase.from("public_signal_feed").select("*")
+    const { data, error } = await dataSupabase.from("public_signal_feed").select("*")
       .gte("created_at", since.toISOString()).order("created_at", { ascending: false })
       .range(from, from + PAGE - 1);
     if (error) throw error;
@@ -129,7 +129,7 @@ async function loadStalePending(): Promise<Signal[]> {
   const PAGE = 1000;
   const all: Signal[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
+    const { data, error } = await dataSupabase
       .from("public_signal_feed")
       .select("*")
       .eq("result", "bekliyor")

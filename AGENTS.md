@@ -1,3 +1,3 @@
 # Architecture rules
 
-- Use the existing generated client through `src/lib/typed-supabase.ts` for signal-feed consumers until generated types include the migration-defined view; this preserves runtime configuration without editing managed files.
+- Keep managed authentication on the generated client and use `dataSupabase` from `src/lib/typed-supabase.ts` for external public-data reads; its signal-feed type adapter remains until generated types include the migration-defined view.

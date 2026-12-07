@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/typed-supabase";
+import { supabase, dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 
@@ -199,7 +199,7 @@ function resultLabel(r: Signal["result"]) {
 }
 
 async function loadSignals(): Promise<Signal[]> {
-  const { data, error } = await supabase.from("public_signal_feed").select("*").order("created_at", { ascending: false }).limit(60);
+  const { data, error } = await dataSupabase.from("public_signal_feed").select("*").order("created_at", { ascending: false }).limit(60);
   if (error) throw error;
   const allSignals = (data as Signal[]) || [];
     const latestByCoin: Record<string, Signal> = {};
@@ -210,7 +210,7 @@ async function loadSignals(): Promise<Signal[]> {
     });
     const latest = Object.values(latestByCoin);
     // Ayrıca tüm bekleyen (açık) kayıtlar — eski olsalar bile.
-    const { data: pendingData, error: pendingError } = await supabase
+    const { data: pendingData, error: pendingError } = await dataSupabase
       .from("public_signal_feed")
       .select("*")
       .eq("result", "bekliyor")
@@ -228,7 +228,7 @@ async function loadSignals(): Promise<Signal[]> {
 }
 
 async function loadPrices(): Promise<PriceRow[]> {
-  const { data, error } = await supabase.from("exchange_prices").select("*");
+  const { data, error } = await dataSupabase.from("exchange_prices").select("*");
   if (error) throw error;
   if (!data) return [];
     return data.map((row: any) => ({

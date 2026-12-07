@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Bell, Menu, X } from "lucide-react";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
-import { supabase } from "@/lib/typed-supabase";
+import { supabase, dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 
 const AISignalIntelligence = lazy(() => import("@/components/AISignalIntelligence"));
@@ -58,7 +58,7 @@ interface MergedSignal {
 
 async function fetchMergedSignals(): Promise<MergedSignal[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await dataSupabase
       .from("public_signal_feed")
       .select("coin,signal,price,created_at,result,score")
       .order("created_at", { ascending: true })

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
-import { supabase } from "@/integrations/supabase/client";
+import { dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 
 export const Route = createFileRoute("/exchange")({
@@ -31,7 +31,7 @@ interface ExchangePrice {
 
 async function fetchExchangePrices(): Promise<ExchangePrice[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await dataSupabase
       .from("exchange_prices")
       .select("*")
       .order("coin", { ascending: true });
