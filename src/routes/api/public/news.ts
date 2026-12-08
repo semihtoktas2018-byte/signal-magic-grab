@@ -48,12 +48,10 @@ async function translateHeadlines(items: NewsItem[]): Promise<NewsItem[]> {
   const translated: NewsItem[] = [];
   for (let index = 0; index < items.length; index += 8) {
     const batch = items.slice(index, index + 8);
-    const results = await Promise.all(batch.map(async (item) => ({
-      ...item,
-      title: await translateTitle(item.title) === item.title
-        ? "Türkçe çeviri şu anda alınamıyor"
-        : await translateTitle(item.title),
-    })));
+    const results = await Promise.all(batch.map(async (item) => {
+      const translatedTitle = await translateTitle(item.title);
+      return { ...item, title: translatedTitle === item.title ? "Türkçe çeviri şu anda alınamıyor" : translatedTitle };
+    }));
     translated.push(...results);
   }
   return translated;
