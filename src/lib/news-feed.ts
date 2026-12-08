@@ -15,7 +15,7 @@ export interface NewsFeedPayload {
 }
 const ENTITY_MAP: Record<string, string> = { amp: "&", apos: "'", gt: ">", lt: "<", nbsp: " ", quot: '"' };
 export function decodeXmlEntities(value: string): string {
-  return value.replace(/&(#x[\\da-f]+|#\\d+|[a-z]+);/gi, (entity, code: string) => {
+  return value.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
     if (code[0] === "#") {
       const hexadecimal = code[1]?.toLowerCase() === "x";
       const parsed = Number.parseInt(code.slice(hexadecimal ? 2 : 1), hexadecimal ? 16 : 10);
@@ -25,40 +25,40 @@ export function decodeXmlEntities(value: string): string {
   });
 }
 function cleanText(value: string): string {
-  return decodeXmlEntities(value.replace(/^\\s*<!\\[CDATA\\[/i, "").replace(/\\]\\]>\\s*$/i, "").replace(/<[^>]*>/g, " "))
-    .replace(/\\s+/g, " ").trim();
+  return decodeXmlEntities(value.replace(/^\s*<!\[CDATA\[/i, "").replace(/\]\]>\s*$/i, "").replace(/<[^>]*>/g, " "))
+    .replace(/\s+/g, " ").trim();
 }
-function escapeRegExp(value: string): string { return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&"); }
+function escapeRegExp(value: string): string { return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function tagText(block: string, tagNames: string[]): string {
   for (const tagName of tagNames) {
     const tag = escapeRegExp(tagName);
-    const match = new RegExp(`<(?:[\\\\w.-]+:)?${tag}(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</(?:[\\\\w.-]+:)?${tag}\\\\s*>`, "i").exec(block);
+    const match = new RegExp(`<(?:[\\w.-]+:)?${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?${tag}\\s*>`, "i").exec(block);
     if (match?.[1] != null) return cleanText(match[1]);
   }
   return "";
 }
 function tagValues(block: string, tagName: string): string[] {
   const tag = escapeRegExp(tagName);
-  const expression = new RegExp(`<(?:[\\\\w.-]+:)?${tag}(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</(?:[\\\\w.-]+:)?${tag}\\\\s*>`, "gi");
+  const expression = new RegExp(`<(?:[\\w.-]+:)?${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?${tag}\\s*>`, "gi");
   return Array.from(block.matchAll(expression), (match) => cleanText(match[1] ?? "")).filter(Boolean);
 }
 function articleLink(block: string): string {
   const textLink = tagText(block, ["link"]);
   if (textLink) return textLink;
-  const atomLink = /<link\\b[^>]*\\bhref\\s*=\\s*(?:"([^"]*)"|'([^']*)')[^>]*>/i.exec(block);
+  const atomLink = /<link\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>/i.exec(block);
   return decodeXmlEntities(atomLink?.[1] ?? atomLink?.[2] ?? "").trim();
 }
 function articleImage(block: string): string | undefined {
   const candidates = [
-    /<(?:media:)?thumbnail\\b[^>]*\\burl=["']([^"']+)["']/i,
-    /<(?:media:)?content\\b[^>]*\\burl=["']([^"']+)["'][^>]*(?:type=["']image\\//i,
-    /<enclosure\\b[^>]*\\burl=["']([^"']+)["'][^>]*\\btype=["']image\\//i,
-    /<img\\b[^>]*\\bsrc=["']([^"']+)["']/i,
+    /<(?:media:)?thumbnail\b[^>]*\burl=["']([^"']+)["']/i,
+    /<(?:media:)?content\b[^>]*\burl=["']([^"']+)["'][^>]*(?:type=["']image\//i,
+    /<enclosure\b[^>]*\burl=["']([^"']+)["'][^>]*\btype=["']image\//i,
+    /<img\b[^>]*\bsrc=["']([^"']+)["']/i,
   ];
   for (const pattern of candidates) {
     const match = pattern.exec(block);
     const url = match?.[1];
-    if (url && /^https?:\\/\\//i.test(url)) return url;
+    if (url && /^https?:\/\//i.test(url)) return url;
   }
   return undefined;
 }
@@ -69,17 +69,17 @@ export function canonicalNewsUrl(value: string): string | null {
     url.hash = "";
     for (const key of Array.from(url.searchParams.keys())) if (/^(utm_|fbclid$|gclid$|mc_cid$|mc_eid$)/i.test(key)) url.searchParams.delete(key);
     url.searchParams.sort();
-    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
     return url.toString();
   } catch { return null; }
 }
 const COIN_PATTERNS: Array<{ tag: string; pattern: RegExp }> = [
-  { tag: "BTC", pattern: /\\b(?:bitcoin|btc)\\b/i }, { tag: "ETH", pattern: /\\b(?:ethereum|eth)\\b/i },
-  { tag: "SOL", pattern: /\\b(?:solana|sol)\\b/i }, { tag: "XRP", pattern: /\\b(?:xrp|ripple)\\b/i },
-  { tag: "BNB", pattern: /\\b(?:bnb|binance coin)\\b/i }, { tag: "DOGE", pattern: /\\b(?:dogecoin|doge)\\b/i },
-  { tag: "ADA", pattern: /\\b(?:cardano|ada)\\b/i }, { tag: "AVAX", pattern: /\\b(?:avalanche|avax)\\b/i },
-  { tag: "LINK", pattern: /\\bchainlink\\b/i }, { tag: "USDT", pattern: /\\b(?:tether|usdt)\\b/i },
-  { tag: "USDC", pattern: /\\busdc\\b/i },
+  { tag: "BTC", pattern: /\b(?:bitcoin|btc)\b/i }, { tag: "ETH", pattern: /\b(?:ethereum|eth)\b/i },
+  { tag: "SOL", pattern: /\b(?:solana|sol)\b/i }, { tag: "XRP", pattern: /\b(?:xrp|ripple)\b/i },
+  { tag: "BNB", pattern: /\b(?:bnb|binance coin)\b/i }, { tag: "DOGE", pattern: /\b(?:dogecoin|doge)\b/i },
+  { tag: "ADA", pattern: /\b(?:cardano|ada)\b/i }, { tag: "AVAX", pattern: /\b(?:avalanche|avax)\b/i },
+  { tag: "LINK", pattern: /\bchainlink\b/i }, { tag: "USDT", pattern: /\b(?:tether|usdt)\b/i },
+  { tag: "USDC", pattern: /\busdc\b/i },
 ];
 function groundedTags(block: string, title: string): string[] {
   const categories = tagValues(block, "category").slice(0, 4);
@@ -92,10 +92,10 @@ function groundedTags(block: string, title: string): string[] {
   }).slice(0, 5);
 }
 function entryBlocks(xml: string): string[] {
-  const withoutComments = xml.replace(/<!--[\\s\\S]*?-->/g, "");
-  const rssItems = Array.from(withoutComments.matchAll(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item\\s*>/gi), (match) => match[0]);
+  const withoutComments = xml.replace(/<!--[\s\S]*?-->/g, "");
+  const rssItems = Array.from(withoutComments.matchAll(/<item(?:\s[^>]*)?>[\s\S]*?<\/item\s*>/gi), (match) => match[0]);
   if (rssItems.length > 0) return rssItems;
-  return Array.from(withoutComments.matchAll(/<entry(?:\\s[^>]*)?>[\\s\\S]*?<\\/entry\\s*>/gi), (match) => match[0]);
+  return Array.from(withoutComments.matchAll(/<entry(?:\s[^>]*)?>[\s\S]*?<\/entry\s*>/gi), (match) => match[0]);
 }
 export function parseNewsFeed(xml: string, source: NewsSource): NewsItem[] {
   const items: NewsItem[] = [];
