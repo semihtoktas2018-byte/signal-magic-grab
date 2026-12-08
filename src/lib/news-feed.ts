@@ -49,16 +49,15 @@ function articleLink(block: string): string {
   return decodeXmlEntities(atomLink?.[1] ?? atomLink?.[2] ?? "").trim();
 }
 function articleImage(block: string): string | undefined {
-  const candidates = [
-    /<(?:media:)?thumbnail\b[^>]*\burl=["']([^"']+)["']/i,
-    /<(?:media:)?content\b[^>]*\burl=["']([^"']+)["'][^>]*(?:type=["']image\//i,
-    /<enclosure\b[^>]*\burl=["']([^"']+)["'][^>]*\btype=["']image\//i,
-    /<img\b[^>]*\bsrc=["']([^"']+)["']/i,
-  ];
-  for (const pattern of candidates) {
-    const match = pattern.exec(block);
-    const url = match?.[1];
-    if (url && /^https?:\/\//i.test(url)) return url;
+  const tags = block.match(/<(?:media:)?(?:thumbnail|content|enclosure|img)\\b[^>]*>/gi) ?? [];
+  for (const tag of tags) {
+    const isImageElement = /^<img\\b/i.test(tag);
+    const isThumbnail = /thumbnail\\b/i.test(tag);
+    const type = /\\btype\\s*=\\s*(?:"([^"]+)"|'([^']+)')/i.exec(tag);
+    if (!isImageElement && !isThumbnail && type && !/^image\\//i.test(type[1] ?? type[2] ?? "")) continue;
+    const match = /\\b(?:url|src)\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(tag);
+    const url = match?.[1] ?? match?.[2] ?? match?.[3];
+    if (url && /^https?:\\/\\//i.test(url)) return decodeXmlEntities(url);
   }
   return undefined;
 }
