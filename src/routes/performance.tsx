@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { dataSupabase } from "@/lib/typed-supabase";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useBranding } from "../branding";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 import { calculatePerformanceSummary, getTradeLevels } from "@/lib/signal-math";
@@ -145,6 +146,7 @@ async function loadStalePending(): Promise<Signal[]> {
 
 function Performance() {
   const brand = useBranding();
+  const isAdmin = useIsAdmin();
   const [signals, setSignals] = useState<Signal[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -551,6 +553,8 @@ function Performance() {
         <span className="perf-title">📊 {t("performance")}</span>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <a href="/signals" className="perf-back">← {t("signalTerminal")}</a>
+          {isAdmin && <a href="/branding" className="perf-back">Marka ayarları</a>}
+          {isAdmin && <a href="/admin/users" className="perf-back">Kullanıcı yönetimi</a>
           <select
             value={lang}
             onChange={(e) => {
