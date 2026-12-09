@@ -13,7 +13,7 @@
 // eşleşmezse 401 döner.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, compareSignalScores, compareV1V2, getTradeLevels, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
+import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, compareSignalScores, compareV1V2, getTradeLevels, TAKE_PROFIT_PCT, STOP_LOSS_PCT, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
 
 // ============================================================
 // Konfigürasyon
@@ -587,6 +587,10 @@ async function runCron() {
       const { error } = await supabase.from('kpk_signals').insert({
         coin: c.coin, signal: c.signal, score: c.score,
         quality: c.quality, price: entryPrice,
+        engine_version: 'v1',
+        record_threshold: RECORD_THRESHOLD,
+        tp_pct: TAKE_PROFIT_PCT,
+        sl_pct: STOP_LOSS_PCT,
         entry_snapshot: entryPrice,
         entry_snapshot_at: entrySnapshotAt,
         components: c.components,
