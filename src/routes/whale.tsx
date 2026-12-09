@@ -37,7 +37,7 @@ async function fetchWhaleEvents(): Promise<WhaleEvent[]> {
       .from("whale_events")
       .select("id,coin,side,category,amount_usd,price,created_at")
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(100); // UI counts and list are based on the latest 100 stored events.
     if (error) return [];
     return (data ?? []) as unknown as WhaleEvent[];
   } catch {
@@ -345,14 +345,15 @@ function WhaleRadar() {
           <h1>{t("whaleRadar")}</h1>
         </div>
         <p className="subtitle">{t("whaleDescription")}</p>
+        <p className="subtitle">{t("whaleCoverageNote")}</p>
 
         <div className="stat-strip">
           <div className="stat-box">
-            <div className="stat-label">{t("largeBuy")}</div>
+            <div className="stat-label">{t("largeBuyLast100")}</div>
             <div className="stat-value" style={{ color: "#34d399" }}>{buyCount}</div>
           </div>
           <div className="stat-box">
-            <div className="stat-label">{t("largeSell")}</div>
+            <div className="stat-label">{t("largeSellLast100")}</div>
             <div className="stat-value" style={{ color: "#f87171" }}>{sellCount}</div>
           </div>
         </div>
