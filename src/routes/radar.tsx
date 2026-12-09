@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 
 export const Route = createFileRoute("/radar")({
   head: () => ({
@@ -118,6 +119,7 @@ function formatTime(value?: string | number | null): string {
 }
 
 function MarketXRay() {
+  const isAdmin = useIsAdmin();
   const [symbol, setSymbol] = useState<SymbolCode>("BTCUSDT");
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -189,7 +191,7 @@ function MarketXRay() {
         <nav className="xray-nav">
           <a className="xray-brand" href="/">KELTOŞ · MARKET INTELLIGENCE</a>
           <div className="xray-links">
-            <a href="/">Ana Sayfa</a><a href="/signals">Sinyal Terminali</a><a href="/performance">Performans</a><a href="/whale">Whale Radar</a><a href="/exchange">Borsa Karşılaştır</a><a className="active" href="/radar">Piyasa Röntgeni</a>
+            <a href="/">Ana Sayfa</a><a href="/signals">Sinyal Terminali</a><a href="/performance">Performans</a><a href="/whale">Whale Radar</a><a href="/exchange">Borsa Karşılaştır</a><a className="active" href="/radar">Piyasa Röntgeni</a>{isAdmin && <a href="/branding">Marka ayarları</a>}{isAdmin && <a href="/admin/users">Kullanıcı yönetimi</a>}
           </div>
         </nav>
         <header className="xray-head">
