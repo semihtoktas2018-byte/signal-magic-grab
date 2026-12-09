@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 
 export const Route = createFileRoute("/branding")({
