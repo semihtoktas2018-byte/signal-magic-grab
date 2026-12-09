@@ -294,3 +294,32 @@ Salt-okunur Supabase ve Lovable incelemesi:
 - Kullanıcı yönetimi ekranı davet ve erişim kontrolü sağlar; abonelik/lisans yönetimi sağlamaz.
 - Bu nedenle mevcut teslim modeli, otomatik abonelik SaaS'ı değil; alıcıya özel Supabase/hosting kurulumu ve yazılı lisans/devir kapsamıyla sunulan white-label yazılım paketidir.
 - Canlı tarayıcı kabul testi, alıcıya özel temiz kurulum, gizli değişken/Edge Function/cron yapılandırması ve ticari lisans koşulları tamamlanmadan anahtar teslim üretim sistemi denmemelidir.
+
+
+## 15. Güncel sonuç ve satış sınırları — 2026-12-09
+
+Bu bölüm, 2026-12-09 tarihinde canlı satıcı veritabanında yapılan salt-okunur sorgunun anlık görüntüsüdür. Önceki tarihli bölümler kendi denetim tarihleri için tarihsel kayıt olarak korunmuştur; bu bölüm onların yerine geçer.
+
+### Tüm kayıtlar ve sonuç dağılımı
+
+- Toplam 515 sinyal: 240 `tuttu`, 231 `tutmadi`, 36 `suresi_doldu`, 8 `bekliyor`.
+- Sonuç oranı yalnızca kapanmış kayıtlar üzerinden hesaplanır: 240 / (240 + 231) = %50,96 (471 kapanmış sinyal).
+- Wilson %95 güven aralığı: %46,45–%55,44. Bu aralık örneklem belirsizliğini ifade eder; gelecekteki performans garantisi değildir.
+- BUY: 115 kapanmış sinyalde 27 hedef (%23,48). SELL: 356 kapanmış sinyalde 213 hedef (%59,83). Yönlerin örneklem büyüklükleri ve sonuçları farklıdır; tek bir toplam oran bu farkı gizleyebilir.
+- Sabit +%2,5 TP / −%2,0 SL varsayımıyla brüt teorik EV: (240 × 2,5 − 231 × 2,0) / 471 = yaklaşık +%0,293 / kapanmış sinyal. Komisyon, spread, kayma, fonlama ve gerçek emir gerçekleşmesi dahil değildir. Bu gerçekleşmiş yatırım getirisi değildir.
+
+### 18 Kasım 2026 14:00 UTC kesimi
+
+- Kesim öncesi: 341 kayıt; 137 hedef, 171 stop, 33 süresi doldu, 0 bekliyor. Kapanmış 308 sinyalde hedef oranı %44,48; Wilson %95 güven aralığı %39,03–%50,06.
+- Kesim ve sonrası: 174 kayıt; 103 hedef, 60 stop, 3 süresi doldu, 8 bekliyor. Kapanmış 163 sinyalde hedef oranı %63,19; Wilson %95 güven aralığı %55,56–%70,21.
+- Kesim sonrası kohortta BUY: 17 kayıt, 8 hedef ve 9 stop; SELL: 157 kayıt, 95 hedef, 51 stop, 3 süresi doldu ve 8 bekliyor. Bu dönemsel dağılım tek başına motor değişikliğinin nedensel etkisini kanıtlamaz.
+- Sinyal satırlarında motor sürümü ve kayıt anındaki eşik/TP/SL ayarları tutulmadığından, her kaydın aynı motor sürümü ve aynı parametrelerle üretildiği kanıtlanamaz. Kesim tarihi, tek başına sürüm kanıtı değildir.
+
+### Ölçüm ve pazarlama sınırları
+
+- Bu çalışma tarihsel kayıt özeti niteliğindedir; bağımsız, ileriye dönük veya maliyetleri içeren backtest değildir. Gerçek emir, pozisyon büyüklüğü, portföy bileşimi veya gerçekleşmiş hesap getirisi ölçülmemiştir.
+- Brüt teorik hesapta komisyon, spread, kayma, fonlama, likidite ve emir gerçekleşme farkları yoktur. Süresi dolan ve bekleyen kayıtlar hedef/stop oranının paydasına alınmamıştır.
+- Platform analitiğinde görülen 821 ziyaretçi ve 901 sayfa görüntüleme (9 Kasım–9 Aralık 2026 aralığı) trafik ölçümüdür; tekil ziyaretçi, satın alma niyeti, müşteri adayı, talep veya satış kanıtı değildir. Kaynağın tekil kullanıcıları ve bot filtrelemesini nasıl ele aldığına ilişkin ayrıca doğrulama olmadan ticari ilgi metriği olarak yorumlanmamalıdır.
+- Önceki dokümanlarda yer alan 230 stop sayısı güncel sorguyla doğrulanmamıştır; 2026-12-09 sorgusunda 231 stop ve 8 bekleyen kayıt bulunmuştur. Güncel özet için bu bölüm esas alınmalıdır.
+
+**Satışta kullanılabilecek ifade:** Ürün, teknik gösterge tabanlı piyasa izleme ve teorik sinyal geçmişi terminalidir. Mevcut tarihsel sonuçlar kârlılık, yatırım başarısı veya gelecekteki sinyal performansı garantisi vermez.

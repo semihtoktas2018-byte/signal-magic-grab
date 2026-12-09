@@ -108,3 +108,20 @@ Bu belgede fiyat, garanti, münhasır hak veya destek taahhüdü verilmemektedir
 
 ### Satışta kullanılabilecek sınır
 Ürün, gerçek piyasa kaynaklarına bağlanan piyasa izleme ve teorik sinyal geçmişi yazılımı olarak gösterilebilir. Kârlılık, yatırım başarısı, kesintisiz çalışma, hazır abonelik sistemi veya tek tıkla alıcı kurulumu iddiası kullanılmamalıdır. Alıcı kurulumu ve kabul testleri tamamlanmadan “anahtar teslim üretim sistemi” olarak tanıtılmamalıdır.
+
+
+## 2026-12-09 — Güncel satıcı verisi ve ölçüm sınırları
+
+Bu değerler yalnızca satıcı Supabase ortamındaki 2026-12-09 tarihli salt-okunur anlık görüntüdür; alıcı ortamı veya gelecekteki performans için garanti değildir.
+
+- Toplam 515 sinyal: 240 hedef, 231 stop, 36 süresi doldu, 8 bekliyor.
+- Kapanmış 471 sinyalde hedef oranı: 240/471 = %50,96; Wilson %95 güven aralığı %46,45–%55,44.
+- BUY: 115 kapanmış sinyalde 27 hedef (%23,48); SELL: 356 kapanmış sinyalde 213 hedef (%59,83). Yönler arasında belirgin sonuç farkı vardır.
+- 18 Kasım 2026 14:00 UTC öncesi: 341 kayıt; 137 hedef, 171 stop, 33 süresi doldu; kapanmış hedef oranı %44,48 (Wilson %95 GA %39,03–%50,06).
+- Aynı kesim ve sonrası: 174 kayıt; 103 hedef, 60 stop, 3 süresi doldu, 8 bekliyor; kapanmış hedef oranı %63,19 (Wilson %95 GA %55,56–%70,21).
+- Sabit +%2,5 TP / −%2,0 SL varsayımıyla brüt teorik EV yaklaşık +%0,293 / kapanmış sinyal. Komisyon, spread, kayma, fonlama ve gerçek emir gerçekleşmesi hariçtir.
+- Kayıtlarda motor sürümü ve kayıt anındaki eşik/TP/SL parametreleri bulunmadığından, tüm tarihsel kayıtların aynı motor sürümüyle üretildiği kanıtlanamaz.
+- Bu özet bağımsız backtest, ileriye dönük test veya gerçekleşmiş yatırım getirisi değildir. Kârlılık iddiasını desteklemez.
+- Platform analitiğinde görülen 821 ziyaretçi ve 901 sayfa görüntüleme (9 Kasım–9 Aralık 2026) yalnızca trafik ölçümüdür; satın alma niyeti veya müşteri ilgisi kanıtı değildir.
+
+Önceki tarihli denetim notları tarihsel kayıt olarak korunmuştur. Güncel durum için bu bölüm esas alınmalıdır.
