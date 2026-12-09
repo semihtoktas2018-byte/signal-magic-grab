@@ -305,7 +305,7 @@ Bu bölüm, 2026-12-09 tarihinde canlı satıcı veritabanında yapılan salt-ok
 - Toplam 515 sinyal: 240 `tuttu`, 231 `tutmadi`, 36 `suresi_doldu`, 8 `bekliyor`.
 - Sonuç oranı yalnızca kapanmış kayıtlar üzerinden hesaplanır: 240 / (240 + 231) = %50,96 (471 kapanmış sinyal).
 - Wilson %95 güven aralığı: %46,45–%55,44. Bu aralık örneklem belirsizliğini ifade eder; gelecekteki performans garantisi değildir.
-- BUY: 27 kapanmış sinyalde 8 hedef (%29,63). SELL: 444 kapanmış sinyalde 232 hedef (%52,25). Yönlerin örneklem büyüklükleri ve sonuçları farklıdır; tek bir toplam oran bu farkı gizleyebilir.
+- BUY: 115 kapanmış sinyalde 27 hedef (%23,48). SELL: 356 kapanmış sinyalde 213 hedef (%59,83). Yönlerin örneklem büyüklükleri ve sonuçları farklıdır; tek bir toplam oran bu farkı gizleyebilir.
 - Sabit +%2,5 TP / −%2,0 SL varsayımıyla brüt teorik EV: (240 × 2,5 − 231 × 2,0) / 471 = yaklaşık +%0,293 / kapanmış sinyal. Komisyon, spread, kayma, fonlama ve gerçek emir gerçekleşmesi dahil değildir. Bu gerçekleşmiş yatırım getirisi değildir.
 
 ### 18 Kasım 2026 14:00 UTC kesimi
