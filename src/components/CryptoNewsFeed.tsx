@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock3, ExternalLink, RefreshCw, Radio, Search } from "lucide-react";
 import { NEWS_REFRESH_MS, type NewsFeedPayload } from "@/lib/news-feed";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import "./CryptoNewsFeed.css";
 
 function formatDate(value: string): string {
@@ -19,6 +20,7 @@ function tagLabel(tag: string) {
 const FILTERS = ["Tümü", "Bitcoin", "Altcoinler", "Piyasalar", "Yapay Zekâ", "DeFi", "Düzenlemeler"];
 
 export default function CryptoNewsFeed() {
+  const isAdmin = useIsAdmin();
   const [feed, setFeed] = useState<NewsFeedPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -88,6 +90,8 @@ export default function CryptoNewsFeed() {
             <a href="/">Ana Sayfa</a><a href="/signals">Sinyal Terminali</a><a href="/performance">Performans</a>
             <a href="/whale">Whale Radar</a><a href="/exchange">Borsa Karşılaştır</a><a href="/radar">Piyasa Röntgeni</a>
             <a className="active" href="/news" aria-current="page">Haber Merkezi</a>
+            {isAdmin && <a href="/branding">Marka ayarları</a>}
+            {isAdmin && <a href="/admin/users">Kullanıcı yönetimi</a>}
           </div>
         </nav>
 
