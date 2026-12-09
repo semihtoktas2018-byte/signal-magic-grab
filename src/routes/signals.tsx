@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase, dataSupabase } from "@/lib/typed-supabase";
+import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useBranding } from "../branding";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 
@@ -64,6 +65,7 @@ interface PriceRow {
   coin: string;
   bybit_price: number;
   price24hPcnt: number;
+  updated_at: string | null;
 }
 
 interface Indicators {
@@ -235,6 +237,7 @@ async function loadPrices(): Promise<PriceRow[]> {
       coin: row.coin,
       bybit_price: Number(row.bybit_price),
       price24hPcnt: Number(row.diff_pct) || 0,
+      updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
     }));
 }
 
@@ -298,6 +301,7 @@ function TradingViewWidget({ symbol }: { symbol: string }) {
 function SignalTerminal() {
   const brand = useBranding();
   const navigate = useNavigate();
+  const isAdmin = useIsAdmin();
   const [signals, setSignals] = useState<Signal[]>([]);
   const [prices, setPrices] = useState<PriceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -314,6 +318,7 @@ function SignalTerminal() {
   const [lang, setLang] = useState<LangCode>(getLang());
 
   const t = (key: string) => translations[key]?.[lang] || key;
+  const latestSignalAt = signals[0]?.created_at ? new Date(signals[0].created_at) : null;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -347,7 +352,11 @@ function SignalTerminal() {
         if (cancelled) return;
         setSignals(s);
         setPrices(p);
-        setLastUpdated(new Date());
+        const latestPriceUpdate = p.reduce<number>((latest, row) => {
+          const timestamp = row.updated_at ? new Date(row.updated_at).getTime() : NaN;
+          return Number.isFinite(timestamp) ? Math.max(latest, timestamp) : latest;
+        }, 0);
+        setLastUpdated(latestPriceUpdate > 0 ? new Date(latestPriceUpdate) : null);
       } catch (error) {
         if (!cancelled) {
           setRefreshError(true);
@@ -925,14 +934,21 @@ function SignalTerminal() {
           <a href="/performance">{t("performance")}</a>
           <a href="/whale">{t("whaleRadar")}</a>
           <a href="/exchange">{t("exchangeCompare")}</a>
+          {isAdmin && <a href="/branding">Marka ayarları</a>}
+          {isAdmin && <a href="/admin/users">Kullanıcı yönetimi</a>}
           <span className={`refresh-status${refreshError ? " error" : ""}`} aria-live="polite">
             {refreshing
               ? "Veriler yenileniyor…"
               : refreshError
                 ? "Güncelleme başarısız"
                 : lastUpdated
-                  ? `Son güncelleme: ${lastUpdated.toLocaleTimeString("tr-TR")}`
+                  ? `Piyasa verisi: ${lastUpdated.toLocaleTimeString("tr-TR")}`
                   : "Veri bekleniyor"}
+          </span>
+          <span className="refresh-status" aria-live="polite" title="Yeni sinyaller yalnızca puan eşiği ve diğer kayıt koşulları sağlandığında oluşturulur.">
+            {latestSignalAt && Number.isFinite(latestSignalAt.getTime())
+              ? `Son kayıtlı sinyal: ${latestSignalAt.toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · Yeni sinyal için eşik koşulları bekleniyor`
+              : "Henüz kayıtlı sinyal yok"}
           </span>
           <button
             className="refresh-btn"
