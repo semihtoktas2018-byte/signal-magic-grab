@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 import { dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
+import { AdminNavLinks } from "@/components/AdminNavLinks";
 
 export const Route = createFileRoute("/exchange")({
   head: () => ({
@@ -170,7 +171,10 @@ function ExchangeCompare() {
       <style>{ktStyles}</style>
       <div className="panel">
         <div className="topbar">
-          <a href="/" className="back-link">← {t("home")}</a>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <a href="/" className="back-link">← {t("home")}</a>
+            <AdminNavLinks className="back-link" />
+          </div>
           <select
             className="lang-select"
             value={lang}
