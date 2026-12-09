@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import KeltosLogin from "../KeltosLogin";
 
 interface LoginValues {
@@ -60,14 +59,11 @@ function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/login`,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/login` },
     });
-    if (result.error) throw result.error;
-    if (result.redirected) return;
-
-    const { data } = await supabase.auth.getSession();
-    if (data.session) await navigate({ to: "/signals" });
+    if (error) throw error;
   };
 
   const handleForgotPassword = async (email: string) => {
