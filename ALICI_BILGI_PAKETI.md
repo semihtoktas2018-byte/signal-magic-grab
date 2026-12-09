@@ -116,7 +116,7 @@ Bu değerler yalnızca satıcı Supabase ortamındaki 2026-12-09 tarihli salt-ok
 
 - Toplam 515 sinyal: 240 hedef, 231 stop, 36 süresi doldu, 8 bekliyor.
 - Kapanmış 471 sinyalde hedef oranı: 240/471 = %50,96; Wilson %95 güven aralığı %46,45–%55,44.
-- BUY: 27 kapanmış sinyalde 8 hedef; SELL: 444 kapanmış sinyalde 232 hedef. Yönler arasında belirgin sonuç farkı vardır.
+- BUY: 115 kapanmış sinyalde 27 hedef (%23,48); SELL: 356 kapanmış sinyalde 213 hedef (%59,83). Yönler arasında belirgin sonuç farkı vardır.
 - 18 Kasım 2026 14:00 UTC öncesi: 341 kayıt; 137 hedef, 171 stop, 33 süresi doldu; kapanmış hedef oranı %44,48 (Wilson %95 GA %39,03–%50,06).
 - Aynı kesim ve sonrası: 174 kayıt; 103 hedef, 60 stop, 3 süresi doldu, 8 bekliyor; kapanmış hedef oranı %63,19 (Wilson %95 GA %55,56–%70,21).
 - Sabit +%2,5 TP / −%2,0 SL varsayımıyla brüt teorik EV yaklaşık +%0,293 / kapanmış sinyal. Komisyon, spread, kayma, fonlama ve gerçek emir gerçekleşmesi hariçtir.
