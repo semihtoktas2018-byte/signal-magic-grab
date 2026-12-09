@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { dataSupabase } from "@/lib/typed-supabase";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface BrandSettings {
   brand_name: string;
