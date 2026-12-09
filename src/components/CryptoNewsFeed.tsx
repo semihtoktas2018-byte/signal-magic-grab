@@ -91,7 +91,7 @@ export default function CryptoNewsFeed() {
             <a href="/whale">Whale Radar</a><a href="/exchange">Borsa Karşılaştır</a><a href="/radar">Piyasa Röntgeni</a>
             <a className="active" href="/news" aria-current="page">Haber Merkezi</a>
             {isAdmin && <a href="/branding">Marka ayarları</a>}
-            {isAdmin && <a href="/admin/users">Kullanıcı yönetimi</a>
+            {isAdmin && <a href="/admin/users">Kullanıcı yönetimi</a>}
           </div>
         </nav>
 
