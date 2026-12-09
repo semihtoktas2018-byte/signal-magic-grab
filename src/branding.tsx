@@ -34,7 +34,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     let active = true;
     const load = async () => {
       try {
-        const { data, error } = await (dataSupabase as any)
+        const { data, error } = await (supabase as any)
           .from("app_branding")
           .select("brand_name,tagline,logo_url,primary_color,accent_color,footer_text,contact_whatsapp")
           .eq("singleton", true)
