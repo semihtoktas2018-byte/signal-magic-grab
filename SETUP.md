@@ -162,3 +162,17 @@ unutmayın.
 Bu rehber, alıcının kendi altyapısına kurulum içindir. Kaynak kodun derlenmesi canlı servislerin çalıştığını kanıtlamaz. Her alıcı ayrı Supabase projesi, domain/hosting ve Telegram botu kullanmalıdır. Marka adı, logo, slogan, ana renk, vurgu rengi, alt bilgi ve WhatsApp iletişim numarası `/branding` yönetim ekranından yapılandırılır. WhatsApp numarası ülke koduyla, yalnızca rakam olarak girilir; boşsa iletişim CTA butonları gizlenir. Marka ayarları yalnızca ilgili kurulumun `app_metadata.role = "admin"` yetkisine sahip yöneticisi tarafından değiştirilebilir.
 
 Her satışta alıcıya özel deployment ve ayrı veri altyapısı kullanılmalıdır; bu paket ortak çok kiracılı (multi-tenant) hizmet olarak tasarlanmamıştır. Canlıya geçişten önce yukarıdaki kontrol listesi tamamlanmalıdır.
+
+
+## 6. Ana yönetici hesabını alıcıya devretme
+
+Her yeni alıcı kurulumu için ana yönetici kimliği ayrıca yapılandırılmalıdır:
+
+1. Alıcı Supabase projesinde alıcının kullanacağı kullanıcı hesabını oluşturun ve e-posta doğrulamasını tamamlayın.
+2. Supabase Dashboard → Authentication → Users bölümünden bu kullanıcının UUID değerini alın.
+3. Depoda `src/lib/api/admin-users.functions.ts` dosyasındaki `PRIMARY_ADMIN_USER_ID` sabitini, alıcı projesindeki bu kullanıcının UUID değeriyle değiştirin. Satıcı ortamına ait UUID'yi alıcı kurulumunda bırakmayın.
+4. Değişikliği yalnızca alıcıya ait ayrı branch/PR ve gözden geçirilmiş deployment üzerinden yayınlayın; doğrudan `main` üzerine yazmayın.
+5. Alıcı hesabının `app_metadata.role = "admin"` claim'inin sunucu tarafında verildiğini doğrulayın. Bu rolü istemci tarafından düzenlenebilir `user_metadata` içine koymayın.
+6. Alıcı hesabıyla yönetici ekranına giriş, kullanıcı listeleme ve yalnızca ana yöneticiye açık davet akışını test edin. Yetkisiz normal kullanıcıyla aynı işlemlerin reddedildiğini de doğrulayın.
+
+**Güvenlik notu:** `PRIMARY_ADMIN_USER_ID` gizli anahtar değildir; kullanıcı kimliğini belirleyen yapılandırma değeridir. Buna karşılık service-role key, Telegram bot token'ı ve `CRON_SECRET` gizli kalmalı; frontend'e veya Git deposuna eklenmemelidir. Alıcıya özel kimlik ve secret değerleri satıcı kurulumundan kopyalanmamalıdır.
