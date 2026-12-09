@@ -141,7 +141,7 @@ export default function CryptoNewsFeed() {
               <label className="news-search"><Search size={15}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Haberlerde ara…" /></label>
             </div>
             <div className="news-grid" aria-label="Haber listesi">
-              {filteredItems.map((item) => <article className="news-card" key={item.id}>
+              {filteredItems.filter((item) => item.id !== featured?.id).map((item) => <article className="news-card" key={item.id}>
                 {item.imageUrl ? <a className="news-card-image" href={item.url} target="_blank" rel="noopener noreferrer"><img src={item.imageUrl} alt="" loading="lazy"/></a> : <div className="news-card-image news-card-image-empty"><span>{item.tags[0] ?? "PİYASA"}</span></div>}
                 <div className="news-card-body">
                   <div className="news-card-top"><span className="news-card-source">{item.source}</span><time dateTime={item.publishedAt}>{formatDate(item.publishedAt)}</time></div>
