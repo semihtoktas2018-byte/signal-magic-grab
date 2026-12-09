@@ -69,10 +69,6 @@ export type Database = {
       }
       kpk_signals: {
         Row: {
-          engine_version: string | null
-          record_threshold: number | null
-          tp_pct: number | null
-          sl_pct: number | null
           closed_at: string | null
           coin: string
           components: Json | null
@@ -89,10 +85,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          engine_version?: string | null
-          record_threshold?: number | null
-          tp_pct?: number | null
-          sl_pct?: number | null
           closed_at?: string | null
           coin: string
           components?: Json | null
@@ -108,10 +100,6 @@ export type Database = {
           signal: string
         }
         Update: {
-          engine_version?: string | null
-          record_threshold?: number | null
-          tp_pct?: number | null
-          sl_pct?: number | null
           closed_at?: string | null
           coin?: string
           components?: Json | null
