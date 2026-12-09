@@ -554,7 +554,7 @@ function Performance() {
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <a href="/signals" className="perf-back">← {t("signalTerminal")}</a>
           {isAdmin && <a href="/branding" className="perf-back">Marka ayarları</a>}
-          {isAdmin && <a href="/admin/users" className="perf-back">Kullanıcı yönetimi</a>
+          {isAdmin && <a href="/admin/users" className="perf-back">Kullanıcı yönetimi</a>}
           <select
             value={lang}
             onChange={(e) => {
