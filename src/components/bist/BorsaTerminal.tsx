@@ -6,11 +6,11 @@ import {
   LockKeyhole, Search, ShieldAlert, Sparkles, TrendingUp, Wallet,
 } from "lucide-react";
 import {
-  analyzeBistCompany, validateBistInput,
+  validateBistInput,
   type BistAnalysis, type BistFinancialInput,
 } from "@/lib/bist/financial";
 import {
-  analyzeFootnotes, validateFootnoteReview, FOOTNOTE_CATEGORIES,
+  validateFootnoteReview, FOOTNOTE_CATEGORIES,
   type FootnoteAnalysis, type FootnoteReview,
 } from "@/lib/bist/footnotes";
 import { runBistAnalysis, runBistFootnoteReview } from "@/lib/api/bist.functions";
@@ -30,13 +30,6 @@ type ServerResult = {
   analysis: BistAnalysis;
   processedAt: string;
   mode: string;
-};
-
-const blankInput: BistFinancialInput = {
-  ticker: "", companyName: "", period: "", source: "", sourceDate: "",
-  marketPrice: 0, marketCap: 0, revenueTtm: 0, revenuePreviousTtm: 0,
-  netIncomeTtm: 0, netIncomePreviousTtm: 0, equityCurrent: 0, equityPrevious: 0,
-  operatingCashFlowTtm: 0, capexTtm: 0, netDebt: 0, ebitdaTtm: 0, ebitTtm: 0, taxRatePct: 25,
 };
 
 const inputTemplate: BistFinancialInput = {
@@ -119,6 +112,9 @@ export function BorsaTerminal() {
     try {
       const response = await runBistAnalysis({ data: { payload: parsed } });
       setResult(response as ServerResult);
+      setAnalysedInput(parsed as BistFinancialInput);
+      setFootnoteResult(null);
+      setFootnoteError("");
       setSection("overview");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sunucu analizi tamamlayamadı.");
@@ -142,8 +138,10 @@ export function BorsaTerminal() {
   };
 
   const saveForCompare = () => {
-    if (!result) return;
-    const input = JSON.parse(raw) as BistFinancialInput;
+    if (!result || !analysedInput) return;
+    // Save the exact input snapshot that produced this server result.
+    // The editable JSON may have changed after the last analysis run.
+    const input = analysedInput;
     setRecords((current) => current.some((item) => item.input.ticker.toUpperCase() === input.ticker.toUpperCase())
       ? current.map((item) => item.input.ticker.toUpperCase() === input.ticker.toUpperCase()
         ? { input, analysis: result.analysis, footnotes: footnoteResult ?? item.footnotes } : item)
