@@ -8,6 +8,7 @@ export interface HistoricalKlineRequest {
   category?: "spot" | "linear";
   pageLimit?: number;
   requireComplete?: boolean;
+  maxRetries?: number;
 }
 
 export interface HistoricalKlinePageResult {
@@ -17,9 +18,13 @@ export interface HistoricalKlinePageResult {
 }
 
 export type HistoricalKlineFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+export type HistoricalKlineSleep = (milliseconds: number) => Promise<void>;
 
 const DEFAULT_PAGE_LIMIT = 1000;
 const MAX_PAGE_LIMIT = 1000;
+const DEFAULT_MAX_RETRIES = 3;
+const sleep: HistoricalKlineSleep = (milliseconds) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 function parseKlineRow(row: unknown): MarketKline {
   if (!Array.isArray(row) || row.length < 6) {
@@ -41,11 +46,13 @@ function parseKlineRow(row: unknown): MarketKline {
 export async function fetchHistoricalKlines(
   request: HistoricalKlineRequest,
   fetchImpl: HistoricalKlineFetch = fetch,
+  sleepImpl: HistoricalKlineSleep = sleep,
 ): Promise<MarketKline[]> {
   const intervalMinutes = request.intervalMinutes ?? 15;
   const category = request.category ?? "spot";
   const pageLimit = request.pageLimit ?? DEFAULT_PAGE_LIMIT;
   const requireComplete = request.requireComplete ?? true;
+  const maxRetries = request.maxRetries ?? DEFAULT_MAX_RETRIES;
   const intervalMs = intervalMinutes * 60 * 1000;
 
   if (!request.symbol || !/^[A-Z0-9]+$/.test(request.symbol)) {
@@ -53,6 +60,7 @@ export async function fetchHistoricalKlines(
   }
   if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0 ||
       !Number.isInteger(pageLimit) || pageLimit <= 0 || pageLimit > MAX_PAGE_LIMIT ||
+      !Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > 5 ||
       !Number.isFinite(request.startTimeMs) || !Number.isFinite(request.endTimeMs) ||
       request.startTimeMs < 0 || request.endTimeMs < request.startTimeMs ||
       request.startTimeMs % intervalMs !== 0 || request.endTimeMs % intervalMs !== 0) {
@@ -71,14 +79,34 @@ export async function fetchHistoricalKlines(
     url.searchParams.set("end", String(windowEnd));
     url.searchParams.set("limit", String(pageLimit));
 
-    const response = await fetchImpl(url.toString(), { method: "GET" });
-    if (!response.ok) {
-      throw new Error(`Bybit historical kline HTTP error: ${response.status}`);
+    let payload: HistoricalKlinePageResult | null = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const response = await fetchImpl(url.toString(), { method: "GET" });
+      if (response.status === 429 || response.status >= 500) {
+        if (attempt === maxRetries) {
+          throw new Error(`Bybit historical kline HTTP error after retries: ${response.status}`);
+        }
+        await sleepImpl(250 * (2 ** attempt));
+        continue;
+      }
+      if (!response.ok) {
+        throw new Error(`Bybit historical kline HTTP error: ${response.status}`);
+      }
+      const candidate = await response.json() as HistoricalKlinePageResult;
+      if (candidate.retCode === 10006) {
+        if (attempt === maxRetries) {
+          throw new Error("Bybit historical kline rate limit persisted after retries (10006).");
+        }
+        await sleepImpl(250 * (2 ** attempt));
+        continue;
+      }
+      if (candidate.retCode !== 0) {
+        throw new Error(`Bybit historical kline API error ${candidate.retCode}: ${candidate.retMsg ?? "unknown"}`);
+      }
+      payload = candidate;
+      break;
     }
-    const payload = await response.json() as HistoricalKlinePageResult;
-    if (payload.retCode !== 0) {
-      throw new Error(`Bybit historical kline API error ${payload.retCode}: ${payload.retMsg ?? "unknown"}`);
-    }
+    if (!payload) throw new Error("Bybit historical kline request did not produce a successful response.");
     if (!Array.isArray(payload.result?.list)) {
       throw new Error("Bybit historical kline response is missing result.list.");
     }
