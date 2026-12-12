@@ -41,6 +41,57 @@ Deno.test("historical kline loader paginates bounded windows and sorts exchange 
   equal(candles[2].openTime, 2 * interval, "last candle");
 });
 
+Deno.test("historical kline loader retries HTTP and Bybit rate limits with bounded backoff", async () => {
+  let httpCalls = 0;
+  const delays: number[] = [];
+  const transientHttp: HistoricalKlineFetch = async () => {
+    httpCalls++;
+    if (httpCalls === 1) return new Response("rate limited", { status: 429 });
+    return new Response(JSON.stringify({
+      retCode: 0,
+      result: { list: [["0", "100", "102", "99", "101", "10"]] },
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const candles = await fetchHistoricalKlines({
+    symbol: "BTCUSDT", startTimeMs: 0, endTimeMs: 0, maxRetries: 2,
+  }, transientHttp, async (ms) => { delays.push(ms); });
+  equal(candles.length, 1, "successful retry returns candle");
+  equal(httpCalls, 2, "one retry after HTTP 429");
+  equal(delays[0], 250, "first retry backoff");
+
+  let apiCalls = 0;
+  const transientApi: HistoricalKlineFetch = async () => {
+    apiCalls++;
+    const payload = apiCalls === 1
+      ? { retCode: 10006, retMsg: "too many visits" }
+      : { retCode: 0, result: { list: [["0", "100", "102", "99", "101", "10"]] } };
+    return new Response(JSON.stringify(payload), { status: 200 });
+  };
+  const apiCandles = await fetchHistoricalKlines({
+    symbol: "ETHUSDT", startTimeMs: 0, endTimeMs: 0, maxRetries: 2,
+  }, transientApi, async (ms) => { delays.push(ms); });
+  equal(apiCandles.length, 1, "Bybit rate-limit retry returns candle");
+  equal(apiCalls, 2, "one retry after Bybit 10006");
+});
+
+Deno.test("historical kline loader stops after configured retry limit", async () => {
+  let calls = 0;
+  const alwaysLimited: HistoricalKlineFetch = async () => {
+    calls++;
+    return new Response("rate limited", { status: 429 });
+  };
+  let threw = false;
+  try {
+    await fetchHistoricalKlines({
+      symbol: "BTCUSDT", startTimeMs: 0, endTimeMs: 0, maxRetries: 1,
+    }, alwaysLimited, async () => {});
+  } catch (error) {
+    threw = String(error).includes("after retries");
+  }
+  assert(threw, "persistent rate limit must fail");
+  equal(calls, 2, "one initial request plus one retry");
+});
+
 Deno.test("historical kline loader rejects incomplete history by default", async () => {
   const { fetcher } = mockFetch(new Map([[0, [
     ["0", "100", "102", "99", "101", "10"],
