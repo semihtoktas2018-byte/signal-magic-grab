@@ -7,6 +7,7 @@ import {
   calculateRsi,
   calculateV1Signal,
   calculateV2Signal,
+  calculateWhaleFlowSnapshot,
   compareSignalScores,
   compareV1V2,
   evaluateCandleOutcome,
@@ -119,6 +120,43 @@ Deno.test("failed Spot whale feed is excluded from V2 coverage", () => {
   });
   equal(result.factors.find((factor) => factor.key === "whale")?.available, false, "failed whale feed must be unavailable");
   equal(result.coverage, 0.75, "failed whale feed must not inflate coverage");
+});
+
+Deno.test("Whale flow snapshot distinguishes unavailable data from valid zero flow", () => {
+  const snapshot = calculateWhaleFlowSnapshot(
+    { status: "error", buyUsd: 0, sellUsd: 0 },
+    { status: "ok", buyUsd: 0, sellUsd: 0 },
+  );
+  equal(snapshot.spot.availability, "unavailable", "Spot API error");
+  equal(snapshot.spot.imbalance, null, "Spot error has no measured imbalance");
+  equal(snapshot.linear.availability, "no_qualifying_trades", "valid empty Linear flow");
+  equal(snapshot.linear.totalUsd, 0, "valid empty Linear notional");
+  equal(snapshot.relationship, "unavailable", "one unavailable market prevents cross-market inference");
+});
+
+Deno.test("Whale flow snapshot detects aligned and divergent market direction without risk labels", () => {
+  const aligned = calculateWhaleFlowSnapshot(
+    { status: "ok", buyUsd: 900_000, sellUsd: 100_000 },
+    { status: "ok", buyUsd: 700_000, sellUsd: 300_000 },
+  );
+  equal(aligned.relationship, "aligned_buy", "Spot and Linear buy flow align");
+  near(aligned.spot.imbalance ?? 0, 0.8, "Spot normalized imbalance");
+
+  const divergent = calculateWhaleFlowSnapshot(
+    { status: "ok", buyUsd: 100_000, sellUsd: 900_000 },
+    { status: "ok", buyUsd: 800_000, sellUsd: 200_000 },
+  );
+  equal(divergent.relationship, "divergent", "Spot and Linear directions diverge");
+});
+
+Deno.test("Whale flow snapshot rejects malformed negative or non-finite notionals", () => {
+  const snapshot = calculateWhaleFlowSnapshot(
+    { status: "ok", buyUsd: Number.NaN, sellUsd: 100 },
+    { status: "ok", buyUsd: -1, sellUsd: 100 },
+  );
+  equal(snapshot.spot.availability, "unavailable", "non-finite notional");
+  equal(snapshot.linear.availability, "unavailable", "negative notional");
+  equal(snapshot.relationship, "unavailable", "invalid inputs cannot produce cross-market inference");
 });
 
 Deno.test("Spot whale API failure forces V1 WAIT instead of treating missing data as zero flow", () => {
