@@ -47,6 +47,25 @@ describe("BIST financial analysis", () => {
     expect(result.netDebtEbitda).toBeNull();
   });
 
+  it("does not report ordinary growth percentages from a zero or loss-making base", () => {
+    const result = analyzeBistCompany({
+      ...input,
+      revenuePreviousTtm: 0,
+      netIncomePreviousTtm: -50_000,
+      netIncomeTtm: 25_000,
+    });
+    expect(result.revenueGrowth).toBeNull();
+    expect(result.netIncomeGrowth).toBeNull();
+    expect(result.flags.some((flag) => flag.includes("Önceki dönem cirosu"))).toBe(true);
+    expect(result.flags.some((flag) => flag.includes("Önceki dönem net kârı"))).toBe(true);
+  });
+
+  it("does not show a negative enterprise-value multiple as a normal EV/EBITDA result", () => {
+    const result = analyzeBistCompany({ ...input, marketCap: 50_000, netDebt: -100_000 });
+    expect(result.enterpriseValue).toBe(-50_000);
+    expect(result.evEbitda).toBeNull();
+  });
+
   it("rejects missing provenance and invalid market inputs", () => {
     expect(validateBistInput(input)).toBe(true);
     expect(validateBistInput({ ...input, source: "" })).toBe(false);
@@ -101,6 +120,25 @@ describe("BIST footnote review", () => {
     expect(validateFootnoteReview({
       ...review,
       reviewedCategories: ["made_up_category"],
+    })).toBe(false);
+  });
+
+  it("rejects duplicate review categories and duplicate finding IDs", () => {
+    expect(validateFootnoteReview({
+      ...review,
+      reviewedCategories: ["debt_maturity", "debt_maturity"],
+    })).toBe(false);
+    expect(validateFootnoteReview({
+      ...review,
+      findings: [review.findings[0], { ...review.findings[0], title: "İkinci bulgu" }],
+    })).toBe(false);
+  });
+
+  it("requires source metadata and non-empty finding descriptions", () => {
+    expect(validateFootnoteReview({ ...review, source: "   " })).toBe(false);
+    expect(validateFootnoteReview({
+      ...review,
+      findings: [{ ...review.findings[0], description: "   " }],
     })).toBe(false);
   });
 });

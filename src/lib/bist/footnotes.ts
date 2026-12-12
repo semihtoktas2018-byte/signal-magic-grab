@@ -58,19 +58,26 @@ export function validateFootnoteReview(value: unknown): value is FootnoteReview 
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   if (!Array.isArray(v.reviewedCategories) || !Array.isArray(v.findings)) return false;
-  if (typeof v.source !== "string" || typeof v.period !== "string" || typeof v.reviewedAt !== "string") return false;
-  const reviewedValid = v.reviewedCategories.every((id) => typeof id === "string" && categoryIds.has(id));
+  if (typeof v.source !== "string" || !v.source.trim() || v.source.length > 500 ||
+      typeof v.period !== "string" || !v.period.trim() || v.period.length > 80 ||
+      typeof v.reviewedAt !== "string" || !v.reviewedAt.trim() || v.reviewedAt.length > 40) return false;
+  if (v.reviewedCategories.length > FOOTNOTE_CATEGORIES.length || v.findings.length > 200) return false;
+  const reviewedValid = v.reviewedCategories.every((id) => typeof id === "string" && categoryIds.has(id)) &&
+    new Set(v.reviewedCategories).size === v.reviewedCategories.length;
+  const findingIds = new Set<string>();
   const findingsValid = v.findings.every((item) => {
     if (!item || typeof item !== "object") return false;
     const f = item as Record<string, unknown>;
-    return typeof f.id === "string" &&
-      typeof f.category === "string" && categoryIds.has(f.category) &&
-      typeof f.title === "string" && typeof f.description === "string" &&
+    if (typeof f.id !== "string" || !f.id.trim() || f.id.length > 100 || findingIds.has(f.id)) return false;
+    findingIds.add(f.id);
+    return typeof f.category === "string" && categoryIds.has(f.category) &&
+      typeof f.title === "string" && !!f.title.trim() && f.title.length <= 200 &&
+      typeof f.description === "string" && !!f.description.trim() && f.description.length <= 2000 &&
       typeof f.direction === "string" && directions.has(f.direction) &&
       typeof f.severity === "string" && severities.has(f.severity) &&
       typeof f.evidence === "string" && typeof f.sourcePage === "string" &&
       (f.amount === undefined || (typeof f.amount === "number" && Number.isFinite(f.amount))) &&
-      (f.currency === undefined || typeof f.currency === "string");
+      (f.currency === undefined || (typeof f.currency === "string" && f.currency.length <= 12));
   });
   return reviewedValid && findingsValid;
 }

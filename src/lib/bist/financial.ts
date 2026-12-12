@@ -55,16 +55,19 @@ export function analyzeBistCompany(input: BistFinancialInput): BistAnalysis {
   const roic = ratio(nopat, investedCapital);
   const pe = ratio(input.marketCap, input.netIncomeTtm);
   const pb = ratio(input.marketCap, input.equityCurrent);
-  const evEbitda = ratio(enterpriseValue, input.ebitdaTtm);
+  const evEbitda = enterpriseValue > 0 ? ratio(enterpriseValue, input.ebitdaTtm) : null;
   const netDebtEbitda = input.ebitdaTtm > 0 ? input.netDebt / input.ebitdaTtm : null;
   const fcfMargin = ratio(fcf, input.revenueTtm);
   const cashConversion = ratio(input.operatingCashFlowTtm, input.netIncomeTtm);
   const operatingCashFlowMargin = ratio(input.operatingCashFlowTtm, input.revenueTtm);
-  const revenueGrowth = input.revenuePreviousTtm !== 0
-    ? (input.revenueTtm - input.revenuePreviousTtm) / Math.abs(input.revenuePreviousTtm)
+  // Growth rates are only comparable when the prior-period base is positive.
+  // A negative/zero base (especially a loss-to-profit transition) must not be
+  // presented as an ordinary percentage growth rate.
+  const revenueGrowth = input.revenuePreviousTtm > 0
+    ? (input.revenueTtm - input.revenuePreviousTtm) / input.revenuePreviousTtm
     : null;
-  const netIncomeGrowth = input.netIncomePreviousTtm !== 0
-    ? (input.netIncomeTtm - input.netIncomePreviousTtm) / Math.abs(input.netIncomePreviousTtm)
+  const netIncomeGrowth = input.netIncomePreviousTtm > 0
+    ? (input.netIncomeTtm - input.netIncomePreviousTtm) / input.netIncomePreviousTtm
     : null;
 
   const flags: string[] = [];
@@ -79,6 +82,12 @@ export function analyzeBistCompany(input: BistFinancialInput): BistAnalysis {
     flags.push("Özkaynak sıfır veya negatif: ROE ve PD/DD standart biçimde yorumlanamaz.");
   if (input.ebitdaTtm <= 0)
     flags.push("FAVÖK sıfır veya negatif: FD/FAVÖK ve net borç/FAVÖK anlamlı olmayabilir.");
+  if (enterpriseValue <= 0)
+    flags.push("Firma değeri sıfır veya negatif: FD/FAVÖK standart biçimde yorumlanamaz.");
+  if (input.revenuePreviousTtm <= 0)
+    flags.push("Önceki dönem cirosu sıfır veya negatif: ciro büyümesi güvenilir biçimde hesaplanmadı.");
+  if (input.netIncomePreviousTtm <= 0)
+    flags.push("Önceki dönem net kârı sıfır veya negatif: net kâr büyümesi standart yüzde olarak hesaplanmadı.");
   if (input.source.trim() === "" || input.sourceDate.trim() === "" || input.period.trim() === "")
     flags.push("Kaynak, dönem veya veri tarihi eksik: analiz doğrulanmış kabul edilmemeli.");
   if (input.taxRatePct < 0 || input.taxRatePct > 100)
@@ -117,8 +126,8 @@ export function validateBistInput(value: unknown): value is BistFinancialInput {
     "netIncomeTtm", "netIncomePreviousTtm", "equityCurrent", "equityPrevious",
     "operatingCashFlowTtm", "capexTtm", "netDebt", "ebitdaTtm", "ebitTtm", "taxRatePct",
   ];
-  return textFields.every((key) => typeof v[key] === "string" && v[key].trim().length > 0) &&
-    numberFields.every((key) => typeof v[key] === "number" && Number.isFinite(v[key])) &&
+  return textFields.every((key) => typeof v[key] === "string" && v[key].trim().length > 0 && v[key].length <= 200) &&
+    numberFields.every((key) => typeof v[key] === "number" && Number.isFinite(v[key]) && Math.abs(v[key]) <= 1e15) &&
     Number(v.capexTtm) >= 0 &&
     Number(v.marketPrice) >= 0 &&
     Number(v.marketCap) >= 0 &&
