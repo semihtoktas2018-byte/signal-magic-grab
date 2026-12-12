@@ -678,6 +678,63 @@ export function calculateWhaleFlowSnapshot(
   return { spot: spotFlow, linear: linearFlow, relationship };
 }
 
+
+export interface HistoricalWhaleSnapshot {
+  coin: string;
+  market: "spot" | "linear";
+  snapshotAtMs: number;
+  apiStatus: "ok" | "error";
+  freshness: WhaleFeedFreshness;
+  buyUsd: number;
+  sellUsd: number;
+}
+
+export interface HistoricalWhaleSelection {
+  status: "no_snapshot" | "fresh" | "stale" | "unavailable";
+  snapshot: HistoricalWhaleSnapshot | null;
+  ageMs: number | null;
+}
+
+/**
+ * Selects only the newest observation available at the decision timestamp.
+ * Future observations are never eligible; a newer failed/unknown observation
+ * is not bypassed in favor of an older successful one.
+ */
+export function selectHistoricalWhaleSnapshot(
+  snapshots: HistoricalWhaleSnapshot[],
+  coin: string,
+  market: "spot" | "linear",
+  asOfMs: number,
+  maxAgeMs: number,
+): HistoricalWhaleSelection {
+  if (!Number.isFinite(asOfMs) || asOfMs < 0 ||
+      !Number.isFinite(maxAgeMs) || maxAgeMs < 0) {
+    throw new RangeError("Historical whale selection requires valid as-of time and max age.");
+  }
+
+  let latest: HistoricalWhaleSnapshot | null = null;
+  for (const snapshot of snapshots) {
+    if (snapshot.coin !== coin || snapshot.market !== market) continue;
+    if (!Number.isFinite(snapshot.snapshotAtMs) || snapshot.snapshotAtMs < 0) {
+      throw new RangeError("Historical whale snapshot has an invalid timestamp.");
+    }
+    if (snapshot.snapshotAtMs > asOfMs) continue;
+    if (latest === null || snapshot.snapshotAtMs > latest.snapshotAtMs) latest = snapshot;
+  }
+
+  if (latest === null) return { status: "no_snapshot", snapshot: null, ageMs: null };
+  const ageMs = asOfMs - latest.snapshotAtMs;
+  if (ageMs > maxAgeMs || latest.freshness === "stale") {
+    return { status: "stale", snapshot: latest, ageMs };
+  }
+  if (latest.apiStatus !== "ok" || latest.freshness !== "fresh" ||
+      !Number.isFinite(latest.buyUsd) || !Number.isFinite(latest.sellUsd) ||
+      latest.buyUsd < 0 || latest.sellUsd < 0) {
+    return { status: "unavailable", snapshot: latest, ageMs };
+  }
+  return { status: "fresh", snapshot: latest, ageMs };
+}
+
 export interface MarketKline {
   openTime: number;
   open: number;
