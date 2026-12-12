@@ -32,4 +32,4 @@ jobs:
       - name: Crypto signal engine regression tests
         uses: denoland/setup-deno@v2
       - name: Run crypto signal engine tests
-        run: deno test supabase/functions/kpk-signals-cron/signal-math.test.ts
+        run: deno test supabase/functions/kpk-signals-cron/signal-math.test.ts supabase/functions/kpk-signals-cron/historical-kline-loader.test.ts
