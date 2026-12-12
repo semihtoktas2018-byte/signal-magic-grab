@@ -6,7 +6,7 @@ import { analyzeFootnotes, validateFootnoteReview, type FootnoteReview } from ".
 const payloadSchema = z.object({ payload: z.unknown() });
 
 export const runBistAnalysis = createServerFn({ method: "POST" })
-  .inputValidator(payloadSchema)
+  .validator(payloadSchema)
   .handler(async ({ data }) => {
     if (!validateBistInput(data.payload)) {
       throw new Error("Finansal veri şeması geçersiz. Kaynak, dönem ve sayısal alanları kontrol edin.");
@@ -25,7 +25,7 @@ export const runBistAnalysis = createServerFn({ method: "POST" })
   });
 
 export const runBistFootnoteReview = createServerFn({ method: "POST" })
-  .inputValidator(payloadSchema)
+  .validator(payloadSchema)
   .handler(async ({ data }) => {
     if (!validateFootnoteReview(data.payload)) {
       throw new Error("Dipnot inceleme verisi geçersiz. Bulguların kategori, kanıt ve sayfa bilgilerini kontrol edin.");
