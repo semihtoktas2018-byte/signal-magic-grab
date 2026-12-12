@@ -86,6 +86,16 @@ Only available factors contribute; available weights are normalized and reported
 - Spot/Linear buy and sell notionals, availability, imbalance, relationship, newest trade timestamp, and age are reported as diagnostics. No danger threshold or new signal authority is inferred from these measurements.
 - The recent-trade endpoint is a rolling snapshot, not a durable historical series. The current whale_events history stores only the largest qualifying trade per coin/run and cannot reconstruct complete historical buy/sell flow. A prospective time-series store and migration are required before reproducible whale-based backtesting; neither is applied by this branch.
 
+
+### Prospective whale-flow snapshot storage (migration pending)
+
+- A new additive migration defines `public.whale_flow_snapshots`, with one Spot and one Linear row per coin and cron pass. It records snapshot time, API status, freshness, newest trade timestamp/age, scanned and qualifying counts, buy/sell notionals, largest qualifying trade metadata, and API error text.
+- The cron branch writes paired observations to this table for each analyzed coin. These writes are additive research telemetry and do not alter V1/V2 scoring, signal thresholds, TP/SL, or trade execution.
+- RLS is enabled and no anon/authenticated read or write grants/policies are added; service_role receives select/insert only.
+- The migration has not been applied to Supabase and the branch has not been deployed. Until an authorized migration and deployment occur, this storage path is not active in production.
+- The snapshot represents the Bybit recent-trade response window (Spot up to 60, Linear up to 1,000 records) and only counts trades meeting the existing USD 250,000 threshold. It is not a complete exchange tape and must not be described as complete market-wide whale flow.
+- Snapshots are prospective. They cannot repair the sparse historical record or justify backtest claims until enough observations have accumulated and data coverage/quality are assessed.
+
 ## Automated regression coverage
 
 The Deno test suite covers:
