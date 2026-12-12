@@ -46,7 +46,7 @@ const inputTemplate: BistFinancialInput = {
   source: "KAP finansal raporu / URL", sourceDate: "YYYY-AA-GG",
   marketPrice: 0, marketCap: 0, revenueTtm: 0, revenuePreviousTtm: 0,
   netIncomeTtm: 0, netIncomePreviousTtm: 0, equityCurrent: 0, equityPrevious: 0,
-  operatingCashFlowTtm: 0, capexTtm: 0, netDebt: 0, ebitdaTtm: 0, ebitTtm: 0, taxRatePct: 25,
+  operatingCashFlowTtm: 0, capexTtm: 0, netDebt: 0, ebitdaTtm: 0, ebitTtm: 0, taxRatePct: null,
 };
 
 type FormField = { key: keyof BistFinancialInput; label: string; placeholder?: string };
@@ -73,14 +73,14 @@ const financialFields: FormField[] = [
   { key: "netDebt", label: "Net borç (TL)" },
   { key: "ebitdaTtm", label: "FAVÖK TTM (TL)" },
   { key: "ebitTtm", label: "Esas faaliyet kârı / EBIT (TL)" },
-  { key: "taxRatePct", label: "Vergi oranı (%)" },
+  { key: "taxRatePct", label: "Vergi oranı (%) · kaynak rapordan doğrula" },
 ];
 
 const initialFormValues: Record<keyof BistFinancialInput, string> = {
   ticker: "", companyName: "", period: "", source: "", sourceDate: "",
   marketPrice: "", marketCap: "", revenueTtm: "", revenuePreviousTtm: "",
   netIncomeTtm: "", netIncomePreviousTtm: "", equityCurrent: "", equityPrevious: "",
-  operatingCashFlowTtm: "", capexTtm: "", netDebt: "", ebitdaTtm: "", ebitTtm: "","taxRatePct": "25",
+  operatingCashFlowTtm: "", capexTtm: "", netDebt: "", ebitdaTtm: "", ebitTtm: "","taxRatePct": "",
 };
 
 const footnoteTemplate: FootnoteReview = {
