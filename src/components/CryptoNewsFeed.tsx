@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock3, ExternalLink, RefreshCw, Radio, Search } from "lucide-react";
 import { NEWS_REFRESH_MS, type NewsFeedPayload } from "@/lib/news-feed";
+import { AdminNavLinks } from "@/components/AdminNavLinks";
 import "./CryptoNewsFeed.css";
 
 function formatDate(value: string): string {
@@ -87,7 +88,7 @@ export default function CryptoNewsFeed() {
           <div className="news-nav-links">
             <a href="/">Ana Sayfa</a><a href="/signals">Sinyal Terminali</a><a href="/performance">Performans</a>
             <a href="/whale">Whale Radar</a><a href="/exchange">Borsa Karşılaştır</a><a href="/radar">Piyasa Röntgeni</a>
-            <a className="active" href="/news" aria-current="page">Haber Merkezi</a>
+            <a className="active" href="/news" aria-current="page">Haber Merkezi</a><AdminNavLinks />
           </div>
         </nav>
 

@@ -6,8 +6,8 @@ export function useIsAdmin(): boolean {
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     let active = true;
-    void supabase.auth.getUser().then(({ data }) => {
-      if (active) setIsAdmin(data.user?.app_metadata?.role === "admin");
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setIsAdmin(data.session?.user?.app_metadata?.role === "admin");
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active) setIsAdmin(session?.user?.app_metadata?.role === "admin");

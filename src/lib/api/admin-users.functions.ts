@@ -55,7 +55,7 @@ export const listDeploymentUsers = createServerFn({ method: "GET" })
   });
 
 // Only the verified primary owner account may send new user invitations.
-const PRIMARY_ADMIN_USER_ID = "3124d86a-3436-412b-b3f1-6f86e85c208b";
+const PRIMARY_ADMIN_USER_ID = "09bc1993-e1af-46e9-84b2-3c9cb86783f6";
 
 export const inviteDeploymentUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

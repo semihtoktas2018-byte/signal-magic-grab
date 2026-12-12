@@ -160,8 +160,8 @@ function Landing() {
   useEffect(() => {
     let active = true;
     const syncAdmin = async () => {
-      const { data } = await supabase.auth.getUser();
-      if (active) setIsAdmin(data.user?.app_metadata?.role === "admin");
+      const { data } = await supabase.auth.getSession();
+      if (active) setIsAdmin(data.session?.user?.app_metadata?.role === "admin");
     };
     void syncAdmin();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {

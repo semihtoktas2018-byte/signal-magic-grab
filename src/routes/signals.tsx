@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase, dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
+import { AdminNavLinks } from "@/components/AdminNavLinks";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 
 export const Route = createFileRoute("/signals")({
@@ -64,6 +65,7 @@ interface PriceRow {
   coin: string;
   bybit_price: number;
   price24hPcnt: number;
+  updated_at: string | null;
 }
 
 interface Indicators {
@@ -235,6 +237,7 @@ async function loadPrices(): Promise<PriceRow[]> {
       coin: row.coin,
       bybit_price: Number(row.bybit_price),
       price24hPcnt: Number(row.diff_pct) || 0,
+      updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
     }));
 }
 
@@ -388,6 +391,11 @@ function SignalTerminal() {
   const bullPct = decided ? Math.round((buyN / decided) * 100) : 50;
   const openCount = signals.filter((s) => s.result === "bekliyor").length;
   const shown = filter === "hepsi" ? signals : signals.filter((s) => s.signal === filter);
+  const latestMarketUpdate = prices.reduce<Date | null>((latest, row) => {
+    if (!row.updated_at) return latest;
+    const candidate = new Date(row.updated_at);
+    return Number.isNaN(candidate.getTime()) || (latest && candidate <= latest) ? latest : candidate;
+  }, null);
 
   function toggleDetail(s: Signal) {
     if (openId === s.id) { setOpenId(null); return; }
@@ -925,14 +933,16 @@ function SignalTerminal() {
           <a href="/performance">{t("performance")}</a>
           <a href="/whale">{t("whaleRadar")}</a>
           <a href="/exchange">{t("exchangeCompare")}</a>
+          <AdminNavLinks />
           <span className={`refresh-status${refreshError ? " error" : ""}`} aria-live="polite">
             {refreshing
               ? "Veriler yenileniyor…"
               : refreshError
                 ? "Güncelleme başarısız"
                 : lastUpdated
-                  ? `Son güncelleme: ${lastUpdated.toLocaleTimeString("tr-TR")}`
+                  ? `Ekran yenilendi: ${lastUpdated.toLocaleTimeString("tr-TR")}`
                   : "Veri bekleniyor"}
+            {latestMarketUpdate && <span className="market-data-time"> · Son piyasa taraması: {latestMarketUpdate.toLocaleTimeString("tr-TR")}</span>}
           </span>
           <button
             className="refresh-btn"
@@ -1040,6 +1050,10 @@ function SignalTerminal() {
           <div className="sec-h">
             <span className="sec-t">{t("signals")}</span>
             <span className="meta" style={{ marginLeft: "auto" }}>{openCount} {t("open")} · {signals.length} {t("total")}</span>
+          </div>
+          <div className="meta" style={{ margin: "-8px 0 14px", lineHeight: 1.6 }}>
+            Son gerçek sinyal: {signals[0]?.created_at ? new Date(signals[0].created_at).toLocaleString("tr-TR") : "Henüz kayıt yok"}.
+            Yeni BUY/SELL sinyalleri yalnızca motorun eşik koşulları karşılandığında kaydedilir.
           </div>
 
           <div className="filters">

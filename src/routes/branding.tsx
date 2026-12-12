@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
 
 export const Route = createFileRoute("/branding")({
@@ -50,7 +49,7 @@ function BrandingSettingsPage() {
       setAuthorized(isAdmin);
       setChecking(false);
       if (!isAdmin) return;
-      const { data: row, error: readError } = await (dataSupabase as any)
+      const { data: row, error: readError } = await (supabase as any)
         .from("app_branding")
         .select("brand_name,tagline,logo_url,primary_color,accent_color,footer_text,contact_whatsapp")
         .eq("singleton", true)

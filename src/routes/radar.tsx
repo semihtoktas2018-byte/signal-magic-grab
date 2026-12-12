@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminNavLinks } from "@/components/AdminNavLinks";
 
 export const Route = createFileRoute("/radar")({
   head: () => ({
@@ -189,7 +190,7 @@ function MarketXRay() {
         <nav className="xray-nav">
           <a className="xray-brand" href="/">KELTOŞ · MARKET INTELLIGENCE</a>
           <div className="xray-links">
-            <a href="/">Ana Sayfa</a><a href="/signals">Sinyal Terminali</a><a href="/performance">Performans</a><a href="/whale">Whale Radar</a><a href="/exchange">Borsa Karşılaştır</a><a className="active" href="/radar">Piyasa Röntgeni</a>
+            <a href="/">Ana Sayfa</a><a href="/signals">Sinyal Terminali</a><a href="/performance">Performans</a><a href="/whale">Whale Radar</a><a href="/exchange">Borsa Karşılaştır</a><a className="active" href="/radar">Piyasa Röntgeni</a><AdminNavLinks />
           </div>
         </nav>
         <header className="xray-head">

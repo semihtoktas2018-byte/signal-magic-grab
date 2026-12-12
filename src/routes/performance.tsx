@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { dataSupabase } from "@/lib/typed-supabase";
 import { useBranding } from "../branding";
+import { AdminNavLinks } from "@/components/AdminNavLinks";
 import { translations, getLang, setLangStorage, type LangCode } from "../i18n";
 import { calculatePerformanceSummary, getTradeLevels } from "@/lib/signal-math";
 
@@ -551,6 +552,7 @@ function Performance() {
         <span className="perf-title">📊 {t("performance")}</span>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <a href="/signals" className="perf-back">← {t("signalTerminal")}</a>
+          <AdminNavLinks className="perf-back" />
           <select
             value={lang}
             onChange={(e) => {
