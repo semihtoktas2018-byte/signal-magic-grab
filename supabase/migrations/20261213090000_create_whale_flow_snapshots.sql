@@ -32,4 +32,6 @@ alter table public.whale_flow_snapshots enable row level security;
 
 -- No anon/authenticated policies or grants: snapshots are internal research data.
 revoke all on public.whale_flow_snapshots from anon, authenticated;
-grant select, insert on public.whale_flow_snapshots to service_role;
+-- The cron writer only needs INSERT; grant read access separately if a trusted
+-- diagnostics/backtest reader is introduced later.
+grant insert on public.whale_flow_snapshots to service_role;
