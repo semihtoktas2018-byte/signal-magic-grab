@@ -71,3 +71,12 @@ The `/borsa` route now renders a dedicated, responsive equity-research terminal 
 Financial snapshot validation and metric calculation are invoked through TanStack Start server functions in `src/lib/api/bist.functions.ts`. The browser submits the operator-provided payload; the server validates it and returns calculations plus processing metadata. Footnote review uses the same server-side pattern. No external paid provider is called.
 
 The server functions are stateless. They do not persist submitted financial data, create user accounts, or write to Supabase. The comparison list is currently in page memory and is lost on reload. The UI explicitly reports these boundaries.
+
+
+## Data-integrity hardening
+
+- Growth rates are suppressed when the prior-period denominator is zero or negative; loss-to-profit transitions are not mislabeled as ordinary growth.
+- EV/EBITDA is suppressed when enterprise value is zero or negative.
+- Numeric financial inputs are finite and capped to prevent extreme values from overflowing calculations.
+- Footnote reviews reject duplicate categories, duplicate finding IDs, blank source metadata, blank finding titles/descriptions, and oversized payloads.
+- The comparison workspace saves the exact financial input snapshot that generated the server-side result, rather than reading potentially edited JSON after analysis.
