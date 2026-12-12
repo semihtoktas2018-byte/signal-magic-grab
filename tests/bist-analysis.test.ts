@@ -66,6 +66,13 @@ describe("BIST financial analysis", () => {
     expect(result.evEbitda).toBeNull();
   });
 
+  it("does not calculate ROIC when tax rate has not been source-verified", () => {
+    const result = analyzeBistCompany({ ...input, taxRatePct: null });
+    expect(result.roic).toBeNull();
+    expect(result.flags.some((flag) => flag.includes("Vergi oranı kaynak rapordan doğrulanmadı"))).toBe(true);
+    expect(validateBistInput({ ...input, taxRatePct: null })).toBe(true);
+  });
+
   it("rejects missing provenance and invalid market inputs", () => {
     expect(validateBistInput(input)).toBe(true);
     expect(validateBistInput({ ...input, source: "" })).toBe(false);
