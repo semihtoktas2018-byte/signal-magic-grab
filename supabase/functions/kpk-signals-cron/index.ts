@@ -56,7 +56,7 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
   try {
     j = await fetchBybitMarketJson(url, `whale ${symbol}`)
   } catch (error) {
-    // Preserve zero-flow fallback, but expose the failure for operational diagnostics.
+    // Keep zero values for diagnostics only; V1 receives apiStatus=error and must WAIT.
     const apiError = error instanceof Error ? error.message : String(error)
     return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError }
   }
@@ -132,6 +132,7 @@ function signalLogic(
     macdHist: macdData.hist, bbPct: bbData.pct,
     volumeRatio: volData.ratio,
     whaleBuyUsd: whale.buyUsd, whaleSellUsd: whale.sellUsd,
+    whaleDataStatus: whale.apiStatus,
   })
   return { ...result, whale }
 }
@@ -259,8 +260,9 @@ async function analyzeCoin(symbol: string, klines: any[][], fearGreed: number | 
     macdHist: macdData.hist,
     bbPct: bbData.pct,
     volRatio: volData.ratio,
-    whaleBuyUsd: whale.buyUsd,
-    whaleSellUsd: whale.sellUsd,
+    // NaN marks whale flow unavailable; V2 excludes this factor from coverage.
+    whaleBuyUsd: whale.apiStatus === 'ok' ? whale.buyUsd : Number.NaN,
+    whaleSellUsd: whale.apiStatus === 'ok' ? whale.sellUsd : Number.NaN,
     volatilityPct,
     funding: fundingData.rate,
     fearGreed,
@@ -279,6 +281,7 @@ async function analyzeCoin(symbol: string, klines: any[][], fearGreed: number | 
       volRatio: volData.ratio,
       whaleBuyUsd: whale.buyUsd,
       whaleSellUsd: whale.sellUsd,
+      whaleDataStatus: whale.apiStatus,
       v2Score: v2.score,
       fundingRate: fundingData.rate,
     },
