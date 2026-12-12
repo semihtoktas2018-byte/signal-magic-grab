@@ -30,7 +30,7 @@ function parseKlineRow(row: unknown): MarketKline {
   if (!Array.isArray(row) || row.length < 6) {
     throw new Error("Bybit historical kline row has an invalid shape.");
   }
-  const [openTime, open, high, low, close, volume] = row.map(Number);
+  const [openTime, open, high, low, close, volume] = row.slice(0, 6).map(Number);
   const candle = { openTime, open, high, low, close, volume };
   if (Object.values(candle).some((value) => !Number.isFinite(value))) {
     throw new Error("Bybit historical kline row contains a non-finite value.");
@@ -58,10 +58,13 @@ export async function fetchHistoricalKlines(
   if (!request.symbol || !/^[A-Z0-9]+$/.test(request.symbol)) {
     throw new RangeError("A valid uppercase Bybit symbol is required.");
   }
+  if (category !== "spot" && category !== "linear") {
+    throw new RangeError("Historical kline category must be spot or linear.");
+  }
   if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0 ||
       !Number.isInteger(pageLimit) || pageLimit <= 0 || pageLimit > MAX_PAGE_LIMIT ||
       !Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > 5 ||
-      !Number.isFinite(request.startTimeMs) || !Number.isFinite(request.endTimeMs) ||
+      !Number.isSafeInteger(request.startTimeMs) || !Number.isSafeInteger(request.endTimeMs) ||
       request.startTimeMs < 0 || request.endTimeMs < request.startTimeMs ||
       request.startTimeMs % intervalMs !== 0 || request.endTimeMs % intervalMs !== 0) {
     throw new RangeError("Historical kline range or pagination configuration is invalid.");
