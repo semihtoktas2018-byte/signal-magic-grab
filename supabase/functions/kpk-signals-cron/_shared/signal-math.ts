@@ -590,6 +590,74 @@ export function resolveSignalFromCandles(
 }
 
 
+export interface WhaleFlowInput {
+  status: "ok" | "error";
+  buyUsd: number;
+  sellUsd: number;
+}
+
+export interface WhaleMarketFlow {
+  availability: "unavailable" | "no_qualifying_trades" | "observed";
+  buyUsd: number | null;
+  sellUsd: number | null;
+  totalUsd: number | null;
+  /** Normalized buy/sell imbalance in [-1, 1]; null when unavailable or no qualifying trades. */
+  imbalance: number | null;
+}
+
+export interface WhaleFlowSnapshot {
+  spot: WhaleMarketFlow;
+  linear: WhaleMarketFlow;
+  relationship: "unavailable" | "no_directional_flow" | "aligned_buy" | "aligned_sell" | "divergent";
+}
+
+/**
+ * Describes observed Spot and Linear whale flow without inventing a danger threshold.
+ * This is a measurement layer only; it must not independently create BUY/SELL signals.
+ */
+export function calculateWhaleFlowSnapshot(
+  spot: WhaleFlowInput,
+  linear: WhaleFlowInput,
+): WhaleFlowSnapshot {
+  const normalize = (input: WhaleFlowInput): WhaleMarketFlow => {
+    if (
+      input.status !== "ok" ||
+      !Number.isFinite(input.buyUsd) ||
+      !Number.isFinite(input.sellUsd) ||
+      input.buyUsd < 0 ||
+      input.sellUsd < 0
+    ) {
+      return { availability: "unavailable", buyUsd: null, sellUsd: null, totalUsd: null, imbalance: null };
+    }
+    const totalUsd = input.buyUsd + input.sellUsd;
+    if (!Number.isFinite(totalUsd)) {
+      return { availability: "unavailable", buyUsd: null, sellUsd: null, totalUsd: null, imbalance: null };
+    }
+    if (totalUsd === 0) {
+      return { availability: "no_qualifying_trades", buyUsd: 0, sellUsd: 0, totalUsd: 0, imbalance: null };
+    }
+    return {
+      availability: "observed",
+      buyUsd: input.buyUsd,
+      sellUsd: input.sellUsd,
+      totalUsd,
+      imbalance: (input.buyUsd - input.sellUsd) / totalUsd,
+    };
+  };
+
+  const spotFlow = normalize(spot);
+  const linearFlow = normalize(linear);
+  let relationship: WhaleFlowSnapshot["relationship"] = "unavailable";
+  if (spotFlow.imbalance !== null && linearFlow.imbalance !== null) {
+    if (spotFlow.imbalance === 0 && linearFlow.imbalance === 0) relationship = "no_directional_flow";
+    else if (spotFlow.imbalance > 0 && linearFlow.imbalance > 0) relationship = "aligned_buy";
+    else if (spotFlow.imbalance < 0 && linearFlow.imbalance < 0) relationship = "aligned_sell";
+    else if (spotFlow.imbalance !== 0 && linearFlow.imbalance !== 0) relationship = "divergent";
+    else relationship = "no_directional_flow";
+  }
+  return { spot: spotFlow, linear: linearFlow, relationship };
+}
+
 export interface MarketKline {
   openTime: number;
   open: number;
