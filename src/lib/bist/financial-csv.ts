@@ -10,11 +10,11 @@ export type CsvRow = Record<string, string>;
 export type CsvParseResult = {
   headers: string[];
   rows: CsvRow[];
-  delimiter: "," | ";" | "\\t";
+  delimiter: "," | ";" | "\t";
 };
 
 function detectDelimiter(line: string): CsvParseResult["delimiter"] {
-  const candidates: CsvParseResult["delimiter"][] = [ ";", "\\t", "," ];
+  const candidates: CsvParseResult["delimiter"][] = [ ";", "\t", "," ];
   const counts = candidates.map((delimiter) => {
     let quoted = false;
     let count = 0;
@@ -32,8 +32,8 @@ function detectDelimiter(line: string): CsvParseResult["delimiter"] {
 
 export function parseFinancialCsv(source: string): CsvParseResult {
   if (source.length > 5_000_000) throw new Error("CSV dosyası 5 MB sınırını aşıyor.");
-  const text = source.replace(/^\\uFEFF/, "").replace(/\\r\\n?/g, "\\n");
-  const firstLine = text.split("\\n", 1)[0] ?? "";
+  const text = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const firstLine = text.split("\n", 1)[0] ?? "";
   const delimiter = detectDelimiter(firstLine);
   const matrix: string[][] = [];
   let row: string[] = [];
@@ -50,7 +50,7 @@ export function parseFinancialCsv(source: string): CsvParseResult {
     } else if (!quoted && char === delimiter) {
       row.push(cell.trim());
       cell = "";
-    } else if (!quoted && char === "\\n") {
+    } else if (!quoted && char === "\n") {
       row.push(cell.trim());
       if (row.some((value) => value.length > 0)) matrix.push(row);
       row = [];
@@ -118,10 +118,10 @@ export function mapFinancialCsvRow(row: CsvRow): {
 }
 
 export function parseTurkishNumber(raw: string): number | null {
-  const value = raw.trim().replace(/\\s/g, "").replace(/[₺TRY]/gi, "");
+  const value = raw.trim().replace(/\s/g, "").replace(/[₺TRY]/gi, "");
   if (!value) return null;
   const normalized = value.includes(",")
-    ? value.replace(/\\./g, "").replace(",", ".")
+    ? value.replace(/\./g, "").replace(",", ".")
     : value;
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : null;
