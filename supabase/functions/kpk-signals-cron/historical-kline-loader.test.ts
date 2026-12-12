@@ -74,6 +74,49 @@ Deno.test("historical kline loader retries HTTP and Bybit rate limits with bound
   equal(apiCalls, 2, "one retry after Bybit 10006");
 });
 
+Deno.test("historical kline loader retries transient HTTP 5xx responses", async () => {
+  let calls = 0;
+  const fetcher: HistoricalKlineFetch = async () => {
+    calls++;
+    if (calls === 1) return new Response("temporarily unavailable", { status: 503 });
+    return new Response(JSON.stringify({
+      retCode: 0, result: { list: [["0", "100", "102", "99", "101", "10"]] },
+    }), { status: 200 });
+  };
+  const delays: number[] = [];
+  const candles = await fetchHistoricalKlines({
+    symbol: "BTCUSDT", startTimeMs: 0, endTimeMs: 0, maxRetries: 1,
+  }, fetcher, async (ms) => { delays.push(ms); });
+  equal(candles.length, 1, "5xx retry returns candle");
+  equal(calls, 2, "one retry after HTTP 503");
+  equal(delays[0], 250, "5xx retry uses bounded backoff");
+});
+
+Deno.test("historical kline loader rejects invalid category and unsafe timestamps", async () => {
+  const unused: HistoricalKlineFetch = async () => {
+    throw new Error("fetch must not run for invalid request");
+  };
+  let categoryThrew = false;
+  try {
+    await fetchHistoricalKlines({
+      symbol: "BTCUSDT", startTimeMs: 0, endTimeMs: 0,
+      category: "options" as "spot",
+    }, unused);
+  } catch (error) {
+    categoryThrew = String(error).includes("category");
+  }
+  assert(categoryThrew, "unsupported category must fail before fetch");
+
+  let timestampThrew = false;
+  try {
+    await fetchHistoricalKlines({
+      symbol: "BTCUSDT", startTimeMs: Number.MAX_SAFE_INTEGER + 1,
+      endTimeMs: Number.MAX_SAFE_INTEGER + 1,
+    }, unused);
+  } catch { timestampThrew = true; }
+  assert(timestampThrew, "unsafe millisecond timestamps must fail");
+});
+
 Deno.test("historical kline loader stops after configured retry limit", async () => {
   let calls = 0;
   const alwaysLimited: HistoricalKlineFetch = async () => {
