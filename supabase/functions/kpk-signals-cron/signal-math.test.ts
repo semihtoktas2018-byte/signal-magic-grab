@@ -131,6 +131,11 @@ Deno.test("Whale feed freshness rejects stale and future timestamps and accepts 
   equal(classifyWhaleFeedFreshness(now + 60_001, now, maxAge), "invalid", "future trade beyond clock skew");
   equal(classifyWhaleFeedFreshness(null, now, maxAge), "unknown", "empty trade list has unknown freshness");
   equal(classifyWhaleFeedFreshness(Number.NaN, now, maxAge), "invalid", "invalid timestamp");
+  equal(classifyWhaleFeedFreshness(now - maxAge, now, maxAge), "fresh", "exact max-age boundary remains fresh");
+  equal(classifyWhaleFeedFreshness(now + 60_000, now, maxAge), "fresh", "future timestamp within allowed clock skew");
+  equal(classifyWhaleFeedFreshness(now + 60_001, now, maxAge), "invalid", "future timestamp beyond allowed clock skew");
+  equal(classifyWhaleFeedFreshness(now, now, -1), "invalid", "negative freshness configuration");
+  equal(classifyWhaleFeedFreshness(now, now, maxAge, Number.NaN), "invalid", "invalid clock-skew configuration");
 });
 
 Deno.test("Whale flow snapshot distinguishes unavailable data from valid zero flow", () => {
