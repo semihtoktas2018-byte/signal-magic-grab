@@ -1,25 +1,64 @@
 # KELTOŞ Borsa Analytics
 
-## First integration slice
+## Purpose
 
-This module adds a separate TanStack route at `/borsa` and a pure financial calculation layer. It does not alter the existing crypto signal engine, Supabase schema, Edge Functions, authentication, or production settings.
+A research workspace for Borsa İstanbul companies. It combines financial-ratio calculations, structured financial-statement footnote review, and side-by-side comparison. It is an analysis aid, not an investment recommendation engine.
 
-## Current capability
+## Current capabilities
 
-- Accepts a JSON financial snapshot supplied by the operator.
-- Requires company identity, reporting period, source, and source date.
-- Calculates ROE, ROIC, P/E, P/B, EV/EBITDA, net debt/EBITDA, free cash flow, cash conversion, revenue growth, and net income growth.
-- Displays risk/quality flags for leverage, negative free cash flow, weak cash conversion, and incomplete provenance.
-- Uses no fabricated sample company data.
+- Manual financial snapshot input with required company, reporting period, source, and source date.
+- ROE, approximate ROIC, P/E, P/B, EV/EBITDA, net debt/EBITDA, free cash flow, FCF margin, operating-cash-flow conversion, revenue growth, and net-income growth.
+- Input validation and warnings for weak cash conversion, negative free cash flow, leverage, negative equity, invalid EBITDA, and incomplete provenance.
+- Structured footnote findings for debt maturities, related parties, receivables, inventory, contingencies, FX/derivatives, customer concentration, contract assets, impairment, capex returns, accounting changes, and subsequent events.
+- Footnote evidence/page tracking, review-completeness tracking, risk/opportunity classification, and severity counts.
+- Session-only comparison table for companies entered by the operator.
 
-## Important limitation
+## Financial input conventions
 
-This first slice does not yet fetch live BIST quotes or KAP financial statements. The provider adapter and automated KAP ingestion are a separate next implementation step. Until then, the screen must clearly label data as manually supplied and must not imply live coverage.
+All monetary values must use the same currency and scale, normally TRY. TTM fields must cover the latest four quarters; nine-month cumulative values must not be passed as TTM without normalization. CAPEX is a positive cash outflow. Net debt can be negative for a net-cash company. Market capitalization and market price must be from a consistent date. Tax rate is a percentage from 0 to 100.
 
-## Input conventions
+ROIC is explicitly an approximation using average equity plus net debt as invested capital. A production-grade calculation should use the period-average interest-bearing debt, cash and other non-operating adjustments where the source data permits.
 
-All monetary fields must use the same currency and scale (normally TRY). TTM values must cover the latest four quarters. Equity values are current and prior-period equity. CAPEX must be entered as a positive cash outflow. Net debt may be negative for net cash. Tax rate is entered as a percentage.
+## Footnote review format
 
-## Route
+The UI accepts a JSON object with this shape:
 
-`/borsa`
+```json
+{
+  "reviewedCategories": ["debt_maturity", "receivables"],
+  "findings": [
+    {
+      "id": "finding-1",
+      "category": "receivables",
+      "title": "Alacak vade yapısı",
+      "description": "Açıklanan bulgunun kısa özeti",
+      "direction": "risk",
+      "severity": "high",
+      "evidence": "Kaynak rapordaki doğrulanabilir ifade veya tutar",
+      "sourcePage": "Not 8 / sayfa 24",
+      "amount": 1250000,
+      "currency": "TRY"
+    }
+  ],
+  "source": "KAP finansal raporu URL veya belge adı",
+  "period": "2026/09",
+  "reviewedAt": "2026-12-12"
+}
+```
+
+Allowed categories: `debt_maturity`, `related_parties`, `receivables`, `inventory`, `contingencies`, `fx_derivatives`, `concentration`, `contract_assets`, `impairment`, `capex`, `accounting_changes`, `subsequent_events`.
+
+Every finding should include a precise source page/note and evidence. Amounts in different currencies must not be aggregated.
+
+## Data and deployment limitations
+
+- No live BIST quote provider is connected.
+- No automated KAP report download or PDF extraction is connected.
+- No company figures are preloaded or fabricated.
+- No database migration, Supabase schema change, auth change, or secret/environment change is part of this module.
+- Comparison data currently remains in browser component state and is lost when the page is reloaded.
+- Automated scoring does not determine whether a share should be bought or sold.
+
+## Next integration requirements
+
+A live provider should only be added after its licensing, availability, update frequency, historical coverage, and cost are verified. KAP ingestion should preserve original document URL, publication date, reporting period, note/page references, extraction confidence, and manual-review status. Financial data must remain traceable to the original report.

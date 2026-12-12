@@ -20,7 +20,6 @@ export type BistFinancialInput = {
   taxRatePct: number;
 };
 
-export type BistMetric = { label: string; value: number | null; format: "percent" | "multiple" | "currency" | "number"; note?: string };
 export type BistAnalysis = {
   roe: number | null;
   roic: number | null;
@@ -31,41 +30,59 @@ export type BistAnalysis = {
   fcf: number;
   fcfMargin: number | null;
   cashConversion: number | null;
+  operatingCashFlowMargin: number | null;
   revenueGrowth: number | null;
   netIncomeGrowth: number | null;
+  enterpriseValue: number;
   flags: string[];
+  limitations: string[];
 };
 
-const ratio = (numerator: number, denominator: number) =>
-  Number.isFinite(numerator) && Number.isFinite(denominator) && denominator !== 0
+const ratio = (numerator: number, denominator: number): number | null =>
+  Number.isFinite(numerator) && Number.isFinite(denominator) && denominator > 0
     ? numerator / denominator
     : null;
 
 export function analyzeBistCompany(input: BistFinancialInput): BistAnalysis {
   const averageEquity = (input.equityCurrent + input.equityPrevious) / 2;
   const nopat = input.ebitTtm * (1 - input.taxRatePct / 100);
+  // Approximation: invested capital is average equity plus net debt.
+  // Use a proper average interest-bearing debt and cash breakdown when available.
   const investedCapital = averageEquity + input.netDebt;
+  const enterpriseValue = input.marketCap + input.netDebt;
   const fcf = input.operatingCashFlowTtm - input.capexTtm;
   const roe = ratio(input.netIncomeTtm, averageEquity);
   const roic = ratio(nopat, investedCapital);
   const pe = ratio(input.marketCap, input.netIncomeTtm);
   const pb = ratio(input.marketCap, input.equityCurrent);
-  const evEbitda = ratio(input.marketCap + input.netDebt, input.ebitdaTtm);
-  const netDebtEbitda = ratio(input.netDebt, input.ebitdaTtm);
+  const evEbitda = ratio(enterpriseValue, input.ebitdaTtm);
+  const netDebtEbitda = input.ebitdaTtm > 0 ? input.netDebt / input.ebitdaTtm : null;
   const fcfMargin = ratio(fcf, input.revenueTtm);
   const cashConversion = ratio(input.operatingCashFlowTtm, input.netIncomeTtm);
-  const revenueGrowth = ratio(input.revenueTtm - input.revenuePreviousTtm, Math.abs(input.revenuePreviousTtm));
-  const netIncomeGrowth = ratio(input.netIncomeTtm - input.netIncomePreviousTtm, Math.abs(input.netIncomePreviousTtm));
+  const operatingCashFlowMargin = ratio(input.operatingCashFlowTtm, input.revenueTtm);
+  const revenueGrowth = input.revenuePreviousTtm !== 0
+    ? (input.revenueTtm - input.revenuePreviousTtm) / Math.abs(input.revenuePreviousTtm)
+    : null;
+  const netIncomeGrowth = input.netIncomePreviousTtm !== 0
+    ? (input.netIncomeTtm - input.netIncomePreviousTtm) / Math.abs(input.netIncomePreviousTtm)
+    : null;
 
   const flags: string[] = [];
-  if (netDebtEbitda !== null && netDebtEbitda > 3) flags.push("Net borç/FAVÖK 3x üzerinde: kaldıraç riski yüksek olabilir.");
-  if (fcf < 0) flags.push("Serbest nakit akışı negatif: yatırım ve işletme nakdi birlikte incelenmeli.");
+  if (netDebtEbitda !== null && netDebtEbitda > 3) flags.push("Net borç/FAVÖK 3x üzerinde: kaldıraç riski ayrıca incelenmeli.");
+  if (netDebtEbitda !== null && netDebtEbitda < 0) flags.push("Şirket net nakit pozisyonunda görünüyor; nakdin kısıtlı olup olmadığı doğrulanmalı.");
+  if (fcf < 0) flags.push("Serbest nakit akışı negatif: yatırım harcamaları ve işletme sermayesi ayrıştırılmalı.");
   if (cashConversion !== null && input.netIncomeTtm > 0 && cashConversion < 0.7)
     flags.push("Faaliyet nakdi/net kâr 0,7x altında: kârın nakde dönüşümü zayıf olabilir.");
-  if (roe !== null && roe > 0.25) flags.push("ROE %25 üzerinde; özkaynak kalitesi ve borç etkisi ayrıca doğrulanmalı.");
+  if (input.netIncomeTtm > 0 && input.operatingCashFlowTtm < 0)
+    flags.push("Net kâr açıklanırken faaliyet nakdi negatif: tahsilat ve işletme sermayesi dipnotları kontrol edilmeli.");
+  if (input.equityCurrent <= 0 || averageEquity <= 0)
+    flags.push("Özkaynak sıfır veya negatif: ROE ve PD/DD standart biçimde yorumlanamaz.");
+  if (input.ebitdaTtm <= 0)
+    flags.push("FAVÖK sıfır veya negatif: FD/FAVÖK ve net borç/FAVÖK anlamlı olmayabilir.");
   if (input.source.trim() === "" || input.sourceDate.trim() === "" || input.period.trim() === "")
     flags.push("Kaynak, dönem veya veri tarihi eksik: analiz doğrulanmış kabul edilmemeli.");
-  if (pe !== null && pe < 0) flags.push("Net zarar nedeniyle F/K anlamlı değil.");
+  if (input.taxRatePct < 0 || input.taxRatePct > 100)
+    flags.push("Vergi oranı %0-%100 aralığı dışında; ROIC hesaplaması kontrol edilmeli.");
 
   return {
     roe: roe === null ? null : roe * 100,
@@ -77,14 +94,22 @@ export function analyzeBistCompany(input: BistFinancialInput): BistAnalysis {
     fcf,
     fcfMargin: fcfMargin === null ? null : fcfMargin * 100,
     cashConversion,
+    operatingCashFlowMargin: operatingCashFlowMargin === null ? null : operatingCashFlowMargin * 100,
     revenueGrowth: revenueGrowth === null ? null : revenueGrowth * 100,
     netIncomeGrowth: netIncomeGrowth === null ? null : netIncomeGrowth * 100,
+    enterpriseValue,
     flags,
+    limitations: [
+      "ROIC, ortalama özkaynak + net borç yaklaşımıyla yaklaşık hesaplanır; ayrıntılı faizli borç ve nakit kırılımı gerekir.",
+      "F/K ve PD/DD piyasa değeri girişine bağlıdır; fiyatın ve pay adedinin aynı tarihli olması gerekir.",
+      "TTM veriler son dört çeyreği kapsamalıdır; dokuz aylık kümülatif veriler doğrudan TTM yerine kullanılamaz.",
+      "Enflasyon muhasebesi, tek seferlik gelir/gider ve konsolidasyon kapsamı ayrıca incelenmelidir.",
+    ],
   };
 }
 
 export function validateBistInput(value: unknown): value is BistFinancialInput {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;
   const textFields = ["ticker", "companyName", "period", "source", "sourceDate"];
   const numberFields = [
@@ -92,6 +117,10 @@ export function validateBistInput(value: unknown): value is BistFinancialInput {
     "netIncomeTtm", "netIncomePreviousTtm", "equityCurrent", "equityPrevious",
     "operatingCashFlowTtm", "capexTtm", "netDebt", "ebitdaTtm", "ebitTtm", "taxRatePct",
   ];
-  return textFields.every((key) => typeof v[key] === "string") &&
-    numberFields.every((key) => typeof v[key] === "number" && Number.isFinite(v[key]));
+  return textFields.every((key) => typeof v[key] === "string" && v[key].trim().length > 0) &&
+    numberFields.every((key) => typeof v[key] === "number" && Number.isFinite(v[key])) &&
+    Number(v.capexTtm) >= 0 &&
+    Number(v.marketPrice) >= 0 &&
+    Number(v.marketCap) >= 0 &&
+    Number(v.taxRatePct) >= 0 && Number(v.taxRatePct) <= 100;
 }
