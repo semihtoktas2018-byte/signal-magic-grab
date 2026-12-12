@@ -120,6 +120,85 @@ export function calculatePerformanceSummary(
 }
 
 
+export interface NetPerformanceRow extends PerformanceRow {
+  /** Per-trade funding cost as a decimal return fraction; negative means funding received. */
+  fundingCostPct?: number;
+}
+
+export interface NetPerformanceCosts {
+  /** Combined entry and exit fees as a decimal return fraction (e.g. 0.001 = 0.10%). */
+  roundTripFeePct: number;
+  /** Combined spread crossing cost as a decimal return fraction. */
+  spreadPct: number;
+  /** Combined entry/exit slippage as a decimal return fraction. */
+  slippagePct: number;
+}
+
+export interface NetDirectionPerformance extends DirectionPerformance {
+  netTheoreticalEvPct: number | null;
+  averageFundingCostPct: number | null;
+}
+
+export interface NetPerformanceSummary extends Omit<PerformanceSummary, "byDirection"> {
+  netTheoreticalEvPct: number | null;
+  averageFundingCostPct: number | null;
+  byDirection: Record<TradeDirection, NetDirectionPerformance>;
+}
+
+/**
+ * Applies explicitly supplied round-trip execution costs to decisive TP/SL outcomes.
+ * Expired and pending rows are excluded from EV, matching calculatePerformanceSummary.
+ * This remains a model estimate, not realized account P&L.
+ */
+export function calculateNetPerformanceSummary(
+  rows: NetPerformanceRow[],
+  costs: NetPerformanceCosts,
+  takeProfitPct = TAKE_PROFIT_PCT,
+  stopLossPct = STOP_LOSS_PCT,
+): NetPerformanceSummary {
+  if (!Number.isFinite(takeProfitPct) || takeProfitPct <= 0 ||
+      !Number.isFinite(stopLossPct) || stopLossPct <= 0) {
+    throw new RangeError("TP and SL percentages must be finite positive numbers.");
+  }
+  for (const [name, value] of Object.entries(costs)) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new RangeError(`${name} must be a finite non-negative decimal fraction.`);
+    }
+  }
+  for (const row of rows) {
+    if (row.fundingCostPct !== undefined && !Number.isFinite(row.fundingCostPct)) {
+      throw new RangeError("Funding cost must be finite when supplied.");
+    }
+  }
+
+  const summarize = (subset: NetPerformanceRow[]): NetDirectionPerformance => {
+    const base = summarizeRows(subset, takeProfitPct, stopLossPct);
+    const decisive = subset.filter((row) => row.result === "tuttu" || row.result === "tutmadi");
+    if (!decisive.length) {
+      return { ...base, netTheoreticalEvPct: null, averageFundingCostPct: null };
+    }
+    const fundingTotal = decisive.reduce((sum, row) => sum + (row.fundingCostPct ?? 0), 0);
+    const executionCost = costs.roundTripFeePct + costs.spreadPct + costs.slippagePct;
+    const netTotal = decisive.reduce((sum, row) => {
+      const gross = row.result === "tuttu" ? takeProfitPct : -stopLossPct;
+      return sum + gross - executionCost - (row.fundingCostPct ?? 0);
+    }, 0);
+    return {
+      ...base,
+      netTheoreticalEvPct: (netTotal / decisive.length) * 100,
+      averageFundingCostPct: (fundingTotal / decisive.length) * 100,
+    };
+  };
+
+  const byDirection = {
+    BUY: summarize(rows.filter((row) => row.signal === "BUY")),
+    SELL: summarize(rows.filter((row) => row.signal === "SELL")),
+  };
+  const overall = summarize(rows);
+  return { ...overall, byDirection };
+}
+
+
 export function calculateEma(values: number[], period: number): number[] {
   if (!Number.isInteger(period) || period <= 0) throw new RangeError("EMA period must be a positive integer.");
   if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
