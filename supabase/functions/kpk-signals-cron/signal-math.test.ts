@@ -97,6 +97,17 @@ Deno.test("RSI zero is treated as a valid value, not missing data", () => {
   assert(result.score > 0, "RSI zero should not force a zero score");
 });
 
+Deno.test("Spot whale API failure forces V1 WAIT instead of treating missing data as zero flow", () => {
+  const result = calculateV1Signal({
+    price: 105, prevPrice: 99, rsi: 20, prevRsi: 25,
+    ema20: 100, ema50: 98, ema20Prev: 99,
+    macdHist: 1, bbPct: 0.1, volumeRatio: 1.5,
+    whaleBuyUsd: 0, whaleSellUsd: 0, whaleDataStatus: "error",
+  });
+  equal(result.signal, "WAIT", "failed whale feed must block a directional V1 signal");
+  equal(result.score, 0, "failed whale feed must not preserve a misleading score");
+});
+
 Deno.test("missing RSI remains WAIT", () => {
   const result = calculateV1Signal({
     price: 105, prevPrice: 99, rsi: null, prevRsi: null,
