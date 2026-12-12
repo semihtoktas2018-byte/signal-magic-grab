@@ -537,6 +537,33 @@ async function runCron() {
         { status: a.whale.apiStatus, buyUsd: a.whale.buyUsd, sellUsd: a.whale.sellUsd },
         { status: linearWhale.apiStatus, buyUsd: linearWhale.buyUsd, sellUsd: linearWhale.sellUsd },
       )
+      // Persist one paired Spot/Linear observation per coin and cron pass.
+      // This is prospective research data only; it does not affect signal scoring.
+      const whaleSnapshotAt = new Date().toISOString()
+      const snapshotRows = [
+        { market: 'spot', activity: a.whale },
+        { market: 'linear', activity: linearWhale },
+      ].map(({ market, activity }) => ({
+        snapshot_at: whaleSnapshotAt,
+        coin,
+        market,
+        api_status: activity.apiStatus,
+        freshness: activity.freshness,
+        latest_trade_at: activity.latestTradeAt,
+        latest_trade_age_ms: activity.latestTradeAgeMs === null ? null : Math.max(0, Math.trunc(activity.latestTradeAgeMs)),
+        trades_scanned: activity.tradesScanned,
+        qualifying_trades: activity.qualifyingTrades,
+        buy_usd: activity.buyUsd,
+        sell_usd: activity.sellUsd,
+        biggest_usd: activity.biggestUsd,
+        biggest_side: activity.biggestSide,
+        biggest_trade_id: activity.biggestTradeId,
+        api_error: activity.apiError,
+      }))
+      const { error: whaleSnapshotError } = await supabase
+        .from('whale_flow_snapshots')
+        .insert(snapshotRows)
+      if (whaleSnapshotError) errors.push(`${coin} whale snapshot insert: ${whaleSnapshotError.message}`)
       whaleDiagnostics.push({
         coin,
         market: 'combined',
