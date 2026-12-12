@@ -260,7 +260,7 @@ async function fetchKlines(symbol: string) {
   return closedCandles
 }
 
-async function analyzeCoin(symbol: string, klines: any[][], fearGreed: number | null) {
+async function analyzeCoin(symbol: string, klines: any[][], fearGreed: number | null, whale: WhaleActivity) {
   const closes = klines.map(k => parseFloat(k[4]))
   const volumes = klines.map(k => parseFloat(k[5]))
   const price = closes[closes.length - 1]
@@ -276,7 +276,7 @@ async function analyzeCoin(symbol: string, klines: any[][], fearGreed: number | 
   const macdData = macd(closes)
   const bbData = bollinger(closes)
   const volData = { ratio: calculateRelativeVolumeRatio(volumes, 20) }
-  const [whale, fundingData] = await Promise.all([fetchWhaleActivity(symbol), fetchFundingRate(symbol)])
+  const fundingData = await fetchFundingRate(symbol)
   const sig = signalLogic(price, prevPrice, rsiVal, prevRsi, e20, e50, e20Prev, macdData, bbData, volData, whale)
   const recent = closes.slice(-15)
   const volatilityPct = recent.length > 1 && price
@@ -524,24 +524,18 @@ async function runCron() {
   // 1) Generate new signals
   for (const coin of COINS) {
     try {
-      const klines = await fetchKlines(coin)
-      const a = await analyzeCoin(coin, klines, fearGreed)
-      if (a.fundingError) errors.push(`${coin} funding: ${a.fundingError}`)
-      const bybitTickerPrice = await fetchTicker(coin)
-      whaleDiagnostics.push({ coin, market: 'spot', status: a.whale.apiStatus, freshness: a.whale.freshness, latestTradeAt: a.whale.latestTradeAt, latestTradeAgeMs: a.whale.latestTradeAgeMs, tradesScanned: a.whale.tradesScanned, qualifyingTrades: a.whale.qualifyingTrades, biggestUsd: a.whale.biggestUsd, error: a.whale.apiError })
-
-      // Linear USDT perpetual trades are tracked separately; they do not affect Spot signal scoring.
-      const linearWhale = await fetchWhaleActivity(coin, 'linear')
+      // Capture whale feeds before candle analysis so a kline failure cannot erase this cron pass's observation.
+      const [spotWhale, linearWhale] = await Promise.all([
+        fetchWhaleActivity(coin, 'spot'),
+        fetchWhaleActivity(coin, 'linear'),
+      ])
+      whaleDiagnostics.push({ coin, market: 'spot', status: spotWhale.apiStatus, freshness: spotWhale.freshness, latestTradeAt: spotWhale.latestTradeAt, latestTradeAgeMs: spotWhale.latestTradeAgeMs, tradesScanned: spotWhale.tradesScanned, qualifyingTrades: spotWhale.qualifyingTrades, biggestUsd: spotWhale.biggestUsd, error: spotWhale.apiError })
       whaleDiagnostics.push({ coin, market: 'linear', status: linearWhale.apiStatus, freshness: linearWhale.freshness, latestTradeAt: linearWhale.latestTradeAt, latestTradeAgeMs: linearWhale.latestTradeAgeMs, tradesScanned: linearWhale.tradesScanned, qualifyingTrades: linearWhale.qualifyingTrades, biggestUsd: linearWhale.biggestUsd, error: linearWhale.apiError })
-      const whaleFlowSnapshot = calculateWhaleFlowSnapshot(
-        { status: a.whale.apiStatus, buyUsd: a.whale.buyUsd, sellUsd: a.whale.sellUsd },
-        { status: linearWhale.apiStatus, buyUsd: linearWhale.buyUsd, sellUsd: linearWhale.sellUsd },
-      )
-      // Persist one paired Spot/Linear observation per coin and cron pass.
-      // This is prospective research data only; it does not affect signal scoring.
+
+      // Persist paired Spot/Linear observations before downstream analysis.
       const whaleSnapshotAt = new Date().toISOString()
       const snapshotRows = [
-        { market: 'spot', activity: a.whale },
+        { market: 'spot', activity: spotWhale },
         { market: 'linear', activity: linearWhale },
       ].map(({ market, activity }) => ({
         snapshot_at: whaleSnapshotAt,
@@ -564,14 +558,23 @@ async function runCron() {
         .from('whale_flow_snapshots')
         .insert(snapshotRows)
       if (whaleSnapshotError) errors.push(`${coin} whale snapshot insert: ${whaleSnapshotError.message}`)
+
+      const klines = await fetchKlines(coin)
+      const a = await analyzeCoin(coin, klines, fearGreed, spotWhale)
+      if (a.fundingError) errors.push(`${coin} funding: ${a.fundingError}`)
+      const bybitTickerPrice = await fetchTicker(coin)
+      const whaleFlowSnapshot = calculateWhaleFlowSnapshot(
+        { status: spotWhale.apiStatus, buyUsd: spotWhale.buyUsd, sellUsd: spotWhale.sellUsd },
+        { status: linearWhale.apiStatus, buyUsd: linearWhale.buyUsd, sellUsd: linearWhale.sellUsd },
+      )
       whaleDiagnostics.push({
         coin,
         market: 'combined',
         relationship: whaleFlowSnapshot.relationship,
         spotAvailability: whaleFlowSnapshot.spot.availability,
-        spotFreshness: a.whale.freshness,
-        spotLatestTradeAt: a.whale.latestTradeAt,
-        spotLatestTradeAgeMs: a.whale.latestTradeAgeMs,
+        spotFreshness: spotWhale.freshness,
+        spotLatestTradeAt: spotWhale.latestTradeAt,
+        spotLatestTradeAgeMs: spotWhale.latestTradeAgeMs,
         spotImbalance: whaleFlowSnapshot.spot.imbalance,
         linearAvailability: whaleFlowSnapshot.linear.availability,
         linearImbalance: whaleFlowSnapshot.linear.imbalance,
