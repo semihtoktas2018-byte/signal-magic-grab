@@ -75,6 +75,17 @@ Only available factors contribute; available weights are normalized and reported
 - A zero-sample hit rate and EV are represented as unavailable (`null`) by the shared calculation layer.
 - This EV is not realized account P&L. Fees, spread, slippage, funding, position sizing, partial fills, and execution failures are not included.
 
+
+### Whale feed integrity and flow diagnostics (branch-only change)
+
+- Spot and Linear recent-trade feeds are fetched and evaluated independently; Linear flow remains diagnostic and does not contribute to V1 scoring.
+- A malformed trade batch (missing list, invalid side, non-positive/non-finite price or size, or invalid timestamp) is treated as an API/data error. It is not converted into a valid zero-flow observation.
+- Feed freshness is based on the newest returned trade timestamp. A newest trade older than 15 minutes is classified as stale; a timestamp more than 60 seconds in the future is invalid. The 15-minute cutoff is an initial operational guard, not a statistically calibrated threshold, and must be reviewed against observed exchange activity before production acceptance.
+- An empty but structurally valid trade list is classified as freshness unknown, not stale. It produces no measured directional imbalance. This does not establish that the feed is fresh; operational monitoring should distinguish unknown from fresh.
+- A Spot feed error or stale/invalid Spot timestamp forces V1 to WAIT rather than treating missing whale data as zero flow. A Linear feed error removes Linear flow from diagnostics; it does not alter V1.
+- Spot/Linear buy and sell notionals, availability, imbalance, relationship, newest trade timestamp, and age are reported as diagnostics. No danger threshold or new signal authority is inferred from these measurements.
+- The recent-trade endpoint is a rolling snapshot, not a durable historical series. The current whale_events history stores only the largest qualifying trade per coin/run and cannot reconstruct complete historical buy/sell flow. A prospective time-series store and migration are required before reproducible whale-based backtesting; neither is applied by this branch.
+
 ## Automated regression coverage
 
 The Deno test suite covers:
