@@ -62,3 +62,12 @@ Every finding should include a precise source page/note and evidence. Amounts in
 ## Next integration requirements
 
 A live provider should only be added after its licensing, availability, update frequency, historical coverage, and cost are verified. KAP ingestion should preserve original document URL, publication date, reporting period, note/page references, extraction confidence, and manual-review status. Financial data must remain traceable to the original report.
+
+
+## Premium terminal interface and server processing
+
+The `/borsa` route now renders a dedicated, responsive equity-research terminal with an animated CSS background, compact navigation, overview, company analysis, footnote review, and comparison workspaces. Advanced JSON entry is collapsed when an analysis already exists. Motion respects `prefers-reduced-motion`.
+
+Financial snapshot validation and metric calculation are invoked through TanStack Start server functions in `src/lib/api/bist.functions.ts`. The browser submits the operator-provided payload; the server validates it and returns calculations plus processing metadata. Footnote review uses the same server-side pattern. No external paid provider is called.
+
+The server functions are stateless. They do not persist submitted financial data, create user accounts, or write to Supabase. The comparison list is currently in page memory and is lost on reload. The UI explicitly reports these boundaries.
