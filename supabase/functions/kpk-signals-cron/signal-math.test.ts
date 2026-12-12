@@ -97,6 +97,30 @@ Deno.test("RSI zero is treated as a valid value, not missing data", () => {
   assert(result.score > 0, "RSI zero should not force a zero score");
 });
 
+Deno.test("successful zero Spot whale flow remains valid data and does not create whale coverage", () => {
+  const result = calculateV2Signal({
+    price: 105, prevPrice: 104, rsi: 42, prevRsi: 39,
+    ema20: 103, ema20Prev: 102, ema50: 100,
+    macdHist: 0.5, bbPct: 0.7, volRatio: 1.6,
+    whaleBuyUsd: 0, whaleSellUsd: 0,
+    fearGreed: null, funding: null, volatilityPct: 1.2,
+  });
+  equal(result.factors.find((factor) => factor.key === "whale")?.available, false, "zero whale trades are not a directional whale factor");
+  equal(result.coverage, 0.75, "successful zero whale flow is excluded from directional factor coverage");
+});
+
+Deno.test("failed Spot whale feed is excluded from V2 coverage", () => {
+  const result = calculateV2Signal({
+    price: 105, prevPrice: 104, rsi: 42, prevRsi: 39,
+    ema20: 103, ema20Prev: 102, ema50: 100,
+    macdHist: 0.5, bbPct: 0.7, volRatio: 1.6,
+    whaleBuyUsd: Number.NaN, whaleSellUsd: Number.NaN,
+    fearGreed: null, funding: null, volatilityPct: 1.2,
+  });
+  equal(result.factors.find((factor) => factor.key === "whale")?.available, false, "failed whale feed must be unavailable");
+  equal(result.coverage, 0.75, "failed whale feed must not inflate coverage");
+});
+
 Deno.test("Spot whale API failure forces V1 WAIT instead of treating missing data as zero flow", () => {
   const result = calculateV1Signal({
     price: 105, prevPrice: 99, rsi: 20, prevRsi: 25,
