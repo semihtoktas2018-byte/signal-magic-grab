@@ -8,6 +8,7 @@ import {
   calculateV1Signal,
   calculateV2Signal,
   calculateWhaleFlowSnapshot,
+  classifyWhaleFeedFreshness,
   compareSignalScores,
   compareV1V2,
   evaluateCandleOutcome,
@@ -120,6 +121,16 @@ Deno.test("failed Spot whale feed is excluded from V2 coverage", () => {
   });
   equal(result.factors.find((factor) => factor.key === "whale")?.available, false, "failed whale feed must be unavailable");
   equal(result.coverage, 0.75, "failed whale feed must not inflate coverage");
+});
+
+Deno.test("Whale feed freshness rejects stale and future timestamps and accepts current data", () => {
+  const now = 1_800_000_000_000;
+  const maxAge = 15 * 60 * 1000;
+  equal(classifyWhaleFeedFreshness(now - 60_000, now, maxAge), "fresh", "recent trade");
+  equal(classifyWhaleFeedFreshness(now - maxAge - 1, now, maxAge), "stale", "old trade");
+  equal(classifyWhaleFeedFreshness(now + 60_001, now, maxAge), "invalid", "future trade beyond clock skew");
+  equal(classifyWhaleFeedFreshness(null, now, maxAge), "unknown", "empty trade list has unknown freshness");
+  equal(classifyWhaleFeedFreshness(Number.NaN, now, maxAge), "invalid", "invalid timestamp");
 });
 
 Deno.test("Whale flow snapshot distinguishes unavailable data from valid zero flow", () => {
