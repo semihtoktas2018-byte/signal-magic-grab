@@ -216,7 +216,7 @@ export function BorsaTerminal() {
   const runFormAnalysis = async () => {
     setError("");
     const requiredText = companyFields.some((field) => !formValues[field.key].trim());
-    const missingNumbers = financialFields.some((field) => !formValues[field.key].trim());
+    const missingNumbers = financialFields.some((field) => field.key !== "taxRatePct" && !formValues[field.key].trim());
     if (requiredText || missingNumbers) {
       setError("Şirket, dönem, kaynak, tarih ve tüm finansal alanları doldur. Veri yoksa sıfır yerine rapordaki gerçek değeri gir.");
       return;
@@ -225,7 +225,7 @@ export function BorsaTerminal() {
     const payload = Object.fromEntries(
       Object.entries(formValues).map(([key, value]) => [
         key,
-        numericKeys.has(key as keyof BistFinancialInput) ? Number(value) : value.trim(),
+        key === "taxRatePct" && !value.trim() ? null : numericKeys.has(key as keyof BistFinancialInput) ? Number(value) : value.trim(),
       ]),
     );
     if (!validateBistInput(payload)) {
