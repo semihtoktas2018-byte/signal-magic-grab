@@ -1,5 +1,6 @@
 import {
   calculateBollingerPct,
+  assembleHistoricalReplayDataset,
   calculateEma,
   calculateMacdHistogram,
   calculatePerformanceSummary,
@@ -455,6 +456,54 @@ Deno.test("15-minute OHLCV validator rejects missing intervals and invalid range
   assert(ohlcThrew, "high below open/close must throw");
 });
 
+
+Deno.test("replay dataset excludes future candles and future whale observations", () => {
+  const interval = 15 * 60 * 1000;
+  const decisionAt = 50 * interval;
+  const candles = Array.from({ length: 51 }, (_, i) => ({
+    coin: "BTCUSDT",
+    candle: { openTime: i * interval, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 10 },
+  }));
+  const snapshots = [
+    { coin: "BTCUSDT", market: "spot" as const, snapshotAtMs: decisionAt - interval,
+      apiStatus: "ok" as const, freshness: "fresh" as const, buyUsd: 500000, sellUsd: 100000 },
+    { coin: "BTCUSDT", market: "linear" as const, snapshotAtMs: decisionAt + interval,
+      apiStatus: "ok" as const, freshness: "fresh" as const, buyUsd: 800000, sellUsd: 100000 },
+  ];
+  const [row] = assembleHistoricalReplayDataset({
+    decisions: [{ decisionId: "d1", coin: "BTCUSDT", decisionAtMs: decisionAt }],
+    candles, whaleSnapshots: snapshots, maxWhaleAgeMs: 30 * interval,
+  });
+  equal(row.candleStatus, "ready", "enough closed candles");
+  equal(row.candles.length, 50, "future candle excluded");
+  equal(row.candles[49].openTime, 49 * interval, "last eligible candle");
+  equal(row.spotWhale.status, "fresh", "spot snapshot selected");
+  equal(row.linearWhale.status, "no_snapshot", "future linear snapshot excluded");
+});
+
+Deno.test("replay dataset marks insufficient and invalid candle history", () => {
+  const interval = 15 * 60 * 1000;
+  const short = Array.from({ length: 3 }, (_, i) => ({
+    coin: "ETHUSDT",
+    candle: { openTime: i * interval, open: 10, high: 11, low: 9, close: 10, volume: 1 },
+  }));
+  const [shortRow] = assembleHistoricalReplayDataset({
+    decisions: [{ decisionId: "short", coin: "ETHUSDT", decisionAtMs: 3 * interval }],
+    candles: short, whaleSnapshots: [], minCandles: 4, maxWhaleAgeMs: interval,
+  });
+  equal(shortRow.candleStatus, "insufficient_candles", "short history explicit");
+  equal(shortRow.candles.length, 0, "incomplete candles withheld");
+
+  const broken = [...short, {
+    coin: "ETHUSDT",
+    candle: { openTime: 4 * interval, open: 10, high: 11, low: 9, close: 10, volume: 1 },
+  }];
+  const [invalidRow] = assembleHistoricalReplayDataset({
+    decisions: [{ decisionId: "broken", coin: "ETHUSDT", decisionAtMs: 5 * interval }],
+    candles: broken, whaleSnapshots: [], minCandles: 4, maxWhaleAgeMs: interval,
+  });
+  equal(invalidRow.candleStatus, "invalid_candles", "gap in history invalid");
+});
 
 Deno.test("historical whale selection never uses future snapshots", () => {
   const snapshots = [
