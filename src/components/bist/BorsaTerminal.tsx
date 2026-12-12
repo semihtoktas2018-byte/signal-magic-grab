@@ -147,6 +147,9 @@ export function BorsaTerminal() {
     try {
       const response = await runBistAnalysis({ data: { payload: parsed } });
       setResult(response as ServerResult);
+      setFormValues(Object.fromEntries(
+        Object.entries(parsed as BistFinancialInput).map(([key, value]) => [key, String(value)]),
+      ) as Record<keyof BistFinancialInput, string>);
       setAnalysedInput(parsed as BistFinancialInput);
       setFootnoteResult(null);
       setFootnoteError("");
@@ -325,8 +328,8 @@ export function BorsaTerminal() {
         .bt-footnote-item svg{flex:none;color:var(--bt-gold)}
         .bt-footer{display:flex;justify-content:space-between;gap:15px;margin-top:25px;padding-top:14px;border-top:1px solid var(--bt-line);color:#596b84;font-size:9px;line-height:1.7}
         @media(max-width:1100px){.bt-layout{grid-template-columns:210px minmax(0,1fr);padding:15px;gap:15px}.bt-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:760px){.bt-layout{display:block;padding:12px}.bt-sidebar{position:fixed;z-index:20;top:10px;left:10px;bottom:10px;width:min(280px,calc(100vw - 40px));height:auto;transform:translateX(-120%);transition:transform .25s ease;box-shadow:20px 0 50px rgba(0,0,0,.45)}.bt-sidebar.open{transform:translateX(0)}.bt-mobile-toggle{display:inline-flex}.bt-topbar{margin-bottom:21px}.bt-heading{align-items:flex-start;flex-direction:column}.bt-heading-action{width:100%}.bt-heading-action .bt-button{flex:1}.bt-two-col{grid-template-columns:1fr}.bt-company-banner{align-items:flex-start;flex-direction:column}.bt-footnote-list{grid-template-columns:1fr}.bt-footer{flex-direction:column}.bt-status{font-size:9px}.bt-top-chip{display:none}}
-        @media(max-width:420px){.bt-grid-4{grid-template-columns:1fr 1fr;gap:8px}.bt-metric{padding:12px}.bt-metric-value{font-size:17px}.bt-heading h1{font-size:28px}.bt-topbar{gap:7px}.bt-status{padding:7px 8px}.bt-panel{padding:13px}}
+        @media(max-width:760px){.bt-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bt-layout{display:block;padding:12px}.bt-sidebar{position:fixed;z-index:20;top:10px;left:10px;bottom:10px;width:min(280px,calc(100vw - 40px));height:auto;transform:translateX(-120%);transition:transform .25s ease;box-shadow:20px 0 50px rgba(0,0,0,.45)}.bt-sidebar.open{transform:translateX(0)}.bt-mobile-toggle{display:inline-flex}.bt-topbar{margin-bottom:21px}.bt-heading{align-items:flex-start;flex-direction:column}.bt-heading-action{width:100%}.bt-heading-action .bt-button{flex:1}.bt-two-col{grid-template-columns:1fr}.bt-company-banner{align-items:flex-start;flex-direction:column}.bt-footnote-list{grid-template-columns:1fr}.bt-footer{flex-direction:column}.bt-status{font-size:9px}.bt-top-chip{display:none}}
+        @media(max-width:420px){.bt-form-grid,.bt-form-grid.five{grid-template-columns:1fr}.bt-grid-4{grid-template-columns:1fr 1fr;gap:8px}.bt-metric{padding:12px}.bt-metric-value{font-size:17px}.bt-heading h1{font-size:28px}.bt-topbar{gap:7px}.bt-status{padding:7px 8px}.bt-panel{padding:13px}}
         @media(prefers-reduced-motion:reduce){.bterminal:before,.bterminal:after,.bt-sweep,.bt-chart-line,.bt-dot{animation:none!important}}
       `}</style>
       <div className="bt-grid"/><div className="bt-sweep"/>
