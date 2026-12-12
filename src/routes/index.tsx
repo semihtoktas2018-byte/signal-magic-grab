@@ -335,6 +335,7 @@ function Landing() {
             <a href="/whale" onClick={() => setMenuOpen(false)}>{t("whaleRadar")}</a>
             <a href="/exchange" onClick={() => setMenuOpen(false)}>{t("exchangeCompare")}</a>
             <a href="/radar" onClick={() => setMenuOpen(false)}>Piyasa Röntgeni</a>
+            <a href="/borsa" onClick={() => setMenuOpen(false)}>Borsa Analytics</a>
             <a href="/news" onClick={() => setMenuOpen(false)}>Haberler</a>
             {isAdmin && <a href="/branding" onClick={() => setMenuOpen(false)}>Marka ayarları</a>}
             {isAdmin && <a href="/admin/users" onClick={() => setMenuOpen(false)}>Kullanıcı yönetimi</a>}
