@@ -81,7 +81,16 @@ export async function fetchHistoricalKlines(
 
     let payload: HistoricalKlinePageResult | null = null;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      const response = await fetchImpl(url.toString(), { method: "GET" });
+      let response: Response;
+      try {
+        response = await fetchImpl(url.toString(), { method: "GET" });
+      } catch (error) {
+        if (attempt === maxRetries) {
+          throw new Error(`Bybit historical kline network error after retries: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        await sleepImpl(250 * (2 ** attempt));
+        continue;
+      }
       if (response.status === 429 || response.status >= 500) {
         if (attempt === maxRetries) {
           throw new Error(`Bybit historical kline HTTP error after retries: ${response.status}`);
