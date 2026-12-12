@@ -13,7 +13,7 @@
 // eşleşmezse 401 döner.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, calculateWhaleFlowSnapshot, compareSignalScores, compareV1V2, getTradeLevels, TAKE_PROFIT_PCT, STOP_LOSS_PCT, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
+import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, calculateWhaleFlowSnapshot, classifyWhaleFeedFreshness, compareSignalScores, compareV1V2, getTradeLevels, TAKE_PROFIT_PCT, STOP_LOSS_PCT, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
 
 // ============================================================
 // Konfigürasyon
@@ -34,6 +34,7 @@ const bollinger = (values: number[], period = 20, mult = 2) => ({ pct: calculate
 
 // ---------- Whale Radar ----------
 const WHALE_THRESHOLD_USD = 250_000
+const WHALE_MAX_FEED_AGE_MS = 15 * 60 * 1000
 
 interface WhaleActivity {
   buyUsd: number
@@ -43,6 +44,9 @@ interface WhaleActivity {
   biggestTradeId: string | null
   biggestTradeAt: string | null
   biggestTradePrice: number | null
+  latestTradeAt: string | null
+  latestTradeAgeMs: number | null
+  freshness: 'fresh' | 'stale' | 'unknown' | 'invalid'
   apiStatus: 'ok' | 'error'
   tradesScanned: number
   qualifyingTrades: number
@@ -58,11 +62,11 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
   } catch (error) {
     // Keep zero values for diagnostics only; V1 receives apiStatus=error and must WAIT.
     const apiError = error instanceof Error ? error.message : String(error)
-    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError }
+    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, latestTradeAt: null, latestTradeAgeMs: null, freshness: 'invalid', apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError }
   }
   const rawTrades = j?.result?.list
   if (!Array.isArray(rawTrades)) {
-    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError: 'invalid whale payload: result.list is not an array' }
+    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, latestTradeAt: null, latestTradeAgeMs: null, freshness: 'invalid', apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError: 'invalid whale payload: result.list is not an array' }
   }
 
   // A partial/malformed trade batch must not be interpreted as a valid zero-flow feed.
@@ -73,8 +77,17 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
     const size = Number(t.size)
     return Number.isFinite(price) && price > 0 && Number.isFinite(size) && size > 0
   })
-  if (!validTrades) {
-    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: trades.length, qualifyingTrades: 0, apiError: 'invalid whale payload: malformed trade record' }
+  if (!validTrades || trades.some((t) => !Number.isFinite(Number(t.time)) || Number(t.time) <= 0)) {
+    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, latestTradeAt: null, latestTradeAgeMs: null, freshness: 'invalid', apiStatus: 'error', tradesScanned: trades.length, qualifyingTrades: 0, apiError: 'invalid whale payload: malformed trade record or timestamp' }
+  }
+
+  const latestTradeTimeMs = trades.length ? Math.max(...trades.map((t) => Number(t.time))) : null
+  const nowMs = Date.now()
+  const freshness = classifyWhaleFeedFreshness(latestTradeTimeMs, nowMs, WHALE_MAX_FEED_AGE_MS)
+  const latestTradeAt = latestTradeTimeMs === null ? null : new Date(latestTradeTimeMs).toISOString()
+  const latestTradeAgeMs = latestTradeTimeMs === null ? null : nowMs - latestTradeTimeMs
+  if (freshness === 'stale' || freshness === 'invalid') {
+    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, latestTradeAt, latestTradeAgeMs, freshness, apiStatus: 'error', tradesScanned: trades.length, qualifyingTrades: 0, apiError: freshness === 'stale' ? 'stale whale feed: newest trade exceeds 15-minute limit' : 'invalid whale feed timestamp' }
   }
 
   let buyUsd = 0, sellUsd = 0, biggestUsd = 0
@@ -103,7 +116,7 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
       if (isBuy) buyUsd += usd; else sellUsd += usd
     }
   }
-  return { buyUsd, sellUsd, biggestUsd, biggestSide, biggestTradeId, biggestTradeAt, biggestTradePrice, apiStatus: 'ok', tradesScanned: trades.length, qualifyingTrades, apiError: null }
+  return { buyUsd, sellUsd, biggestUsd, biggestSide, biggestTradeId, biggestTradeAt, biggestTradePrice, latestTradeAt, latestTradeAgeMs, freshness, apiStatus: 'ok', tradesScanned: trades.length, qualifyingTrades, apiError: null }
 }
 
 // ---------- Exchange comparison (Bybit vs OKX) ----------
@@ -515,7 +528,7 @@ async function runCron() {
       const a = await analyzeCoin(coin, klines, fearGreed)
       if (a.fundingError) errors.push(`${coin} funding: ${a.fundingError}`)
       const bybitTickerPrice = await fetchTicker(coin)
-      whaleDiagnostics.push({ coin, market: 'spot', status: a.whale.apiStatus, tradesScanned: a.whale.tradesScanned, qualifyingTrades: a.whale.qualifyingTrades, biggestUsd: a.whale.biggestUsd, error: a.whale.apiError })
+      whaleDiagnostics.push({ coin, market: 'spot', status: a.whale.apiStatus, freshness: a.whale.freshness, latestTradeAt: a.whale.latestTradeAt, latestTradeAgeMs: a.whale.latestTradeAgeMs, tradesScanned: a.whale.tradesScanned, qualifyingTrades: a.whale.qualifyingTrades, biggestUsd: a.whale.biggestUsd, error: a.whale.apiError })
 
       // Linear USDT perpetual trades are tracked separately; they do not affect Spot signal scoring.
       const linearWhale = await fetchWhaleActivity(coin, 'linear')
@@ -529,6 +542,9 @@ async function runCron() {
         market: 'combined',
         relationship: whaleFlowSnapshot.relationship,
         spotAvailability: whaleFlowSnapshot.spot.availability,
+        spotFreshness: a.whale.freshness,
+        spotLatestTradeAt: a.whale.latestTradeAt,
+        spotLatestTradeAgeMs: a.whale.latestTradeAgeMs,
         spotImbalance: whaleFlowSnapshot.spot.imbalance,
         linearAvailability: whaleFlowSnapshot.linear.availability,
         linearImbalance: whaleFlowSnapshot.linear.imbalance,
