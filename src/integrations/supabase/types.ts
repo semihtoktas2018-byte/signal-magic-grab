@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      bist_analysis_records: {
+        Row: {
+          id: string
+          user_id: string
+          ticker: string
+          company_name: string
+          period: string
+          source: string
+          source_date: string
+          input_data: Json
+          analysis_data: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          ticker: string
+          company_name: string
+          period: string
+          source: string
+          source_date: string
+          input_data: Json
+          analysis_data: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          ticker?: string
+          company_name?: string
+          period?: string
+          source?: string
+          source_date?: string
+          input_data?: Json
+          analysis_data?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       app_branding: {
         Row: {
           accent_color: string
