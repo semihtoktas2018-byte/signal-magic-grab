@@ -227,6 +227,8 @@ export interface V1SignalInputs {
   volumeRatio: number | null;
   whaleBuyUsd: number;
   whaleSellUsd: number;
+  /** Spot whale feed health; an API failure must not be interpreted as zero flow. */
+  whaleDataStatus?: "ok" | "error";
 }
 
 export interface V1SignalResult {
@@ -240,6 +242,11 @@ export function calculateV1Signal(input: V1SignalInputs): V1SignalResult {
     price, prevPrice, rsi, prevRsi, ema20, ema50, ema20Prev,
     macdHist, bbPct, volumeRatio, whaleBuyUsd, whaleSellUsd,
   } = input;
+
+  // A failed Spot whale request is unknown data, not evidence of zero whale flow.
+  if (input.whaleDataStatus === "error") {
+    return { signal: "WAIT", quality: "ZAYIF", score: 0 };
+  }
 
   // RSI=0 is a valid oscillator value; only null/undefined or invalid values mean missing data.
   if (
