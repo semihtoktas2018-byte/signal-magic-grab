@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BorsaRouteImport } from './routes/borsa'
 import { Route as BrandingRouteImport } from './routes/branding'
 import { Route as ExchangeRouteImport } from './routes/exchange'
 import { Route as LoginRouteImport } from './routes/login'
@@ -24,6 +25,11 @@ import { Route as ApiPublicNewsRouteImport } from './routes/api/public/news'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BorsaRoute = BorsaRouteImport.update({
+  id: '/borsa',
+  path: '/borsa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrandingRoute = BrandingRouteImport.update({
@@ -79,6 +85,7 @@ const ApiPublicNewsRoute = ApiPublicNewsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/borsa': typeof BorsaRoute
   '/branding': typeof BrandingRoute
   '/exchange': typeof ExchangeRoute
   '/login': typeof LoginRoute
@@ -92,6 +99,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/borsa': typeof BorsaRoute
   '/branding': typeof BrandingRoute
   '/exchange': typeof ExchangeRoute
   '/login': typeof LoginRoute
@@ -105,6 +113,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/borsa': typeof BorsaRoute
   '/': typeof IndexRoute
   '/branding': typeof BrandingRoute
   '/exchange': typeof ExchangeRoute
@@ -121,6 +130,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/borsa'
     | '/branding'
     | '/exchange'
     | '/login'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BorsaRoute: typeof BorsaRoute
   BrandingRoute: typeof BrandingRoute
   ExchangeRoute: typeof ExchangeRoute
   LoginRoute: typeof LoginRoute
@@ -180,6 +191,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/borsa': {
+      id: '/borsa'
+      path: '/borsa'
+      fullPath: '/borsa'
+      preLoaderRoute: typeof BorsaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/branding': {
@@ -257,6 +275,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BorsaRoute: BorsaRoute,
   BrandingRoute: BrandingRoute,
   ExchangeRoute: ExchangeRoute,
   LoginRoute: LoginRoute,
