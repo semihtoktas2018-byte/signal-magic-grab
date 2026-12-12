@@ -95,6 +95,8 @@ Only available factors contribute; available weights are normalized and reported
 - The migration has not been applied to Supabase and the branch has not been deployed. Until an authorized migration and deployment occur, this storage path is not active in production.
 - The snapshot represents the Bybit recent-trade response window (Spot up to 60, Linear up to 1,000 records) and only counts trades meeting the existing USD 250,000 threshold. It is not a complete exchange tape and must not be described as complete market-wide whale flow.
 - Snapshots are prospective. They cannot repair the sparse historical record or justify backtest claims until enough observations have accumulated and data coverage/quality are assessed.
+- With the current nine-coin universe and a five-minute cron, a fully successful schedule would write up to 18 rows per run, 5,184 rows/day, about 155,520 rows per 30 days, and about 1.89 million rows/year. These are capacity estimates, not observed production counts; actual volume depends on completed coin passes.
+- No automatic retention or deletion policy is included. Before applying the migration, choose a retention period and a reviewed archival/deletion mechanism; do not silently delete research observations. The cron writer receives INSERT only; SELECT is not granted because no current code path reads this table.
 
 ## Automated regression coverage
 
