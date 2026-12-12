@@ -14,6 +14,7 @@ import {
   type FootnoteAnalysis, type FootnoteReview,
 } from "@/lib/bist/footnotes";
 import { runBistAnalysis, runBistFootnoteReview } from "@/lib/api/bist.functions";
+import { mapFinancialCsvRow, parseFinancialCsv } from "@/lib/bist/financial-csv";
 
 type Section = "overview" | "company" | "footnotes" | "compare";
 type CompanyRecord = {
@@ -21,6 +22,14 @@ type CompanyRecord = {
   analysis: BistAnalysis;
   footnotes?: FootnoteAnalysis;
 };
+type CsvImportPreview = {
+  fileName: string;
+  rowCount: number;
+  values: Record<string, number>;
+  unmappedHeaders: string[];
+  invalidNumbers: string[];
+};
+
 type ServerResult = {
   ticker: string;
   companyName: string;
@@ -123,6 +132,8 @@ export function BorsaTerminal() {
   const [footnoteError, setFootnoteError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [csvImport, setCsvImport] = useState<CsvImportPreview | null>(null);
+  const [csvApplied, setCsvApplied] = useState(false);
 
   const nav: { id: Section; label: string; icon: LucideIcon }[] = [
     { id: "overview", label: "Genel bakış", icon: Gauge },
@@ -157,6 +168,30 @@ export function BorsaTerminal() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sunucu analizi tamamlayamadı.");
     } finally { setBusy(false); }
+  };
+
+  const handleCsvFile = async (file?: File) => {
+    if (!file) return;
+    setError("");
+    setCsvApplied(false);
+    try {
+      if (!file.name.toLocaleLowerCase("tr-TR").endsWith(".csv")) {
+        throw new Error("Lütfen KAP veya finansal rapordan alınmış bir .csv dosyası seç.");
+      }
+      const parsed = parseFinancialCsv(await file.text());
+      const mapped = mapFinancialCsvRow(parsed.rows[0]);
+      setCsvImport({ fileName: file.name, rowCount: parsed.rows.length, values: mapped.values, unmappedHeaders: mapped.unmappedHeaders, invalidNumbers: mapped.invalidNumbers });
+    } catch (cause) {
+      setCsvImport(null);
+      setError(cause instanceof Error ? cause.message : "CSV dosyası okunamadı.");
+    }
+  };
+
+  const applyCsvImport = () => {
+    if (!csvImport) return;
+    const values = Object.fromEntries(Object.entries(csvImport.values).map(([key, value]) => [key, String(value)])) as Partial<Record<keyof BistFinancialInput, string>>;
+    setFormValues((current) => ({ ...current, ...values }));
+    setCsvApplied(true);
   };
 
   const updateFormValue = (key: keyof BistFinancialInput, value: string) => {
@@ -432,6 +467,20 @@ export function BorsaTerminal() {
             <section id="bt-financial-form" className="bt-form-block">
               <div className="bt-panel-title"><h3>Şirket finansal verileri</h3><span>Kaynak gösterilmesi zorunlu</span></div>
               <p className="bt-form-caption">Raporundaki tutarları gir. Bütün parasal değerler TL ve aynı ölçekle yazılmalı. TTM alanları son dört çeyreğin toplamını ifade eder. Veri uydurma veya tahmin girme.</p>
+              <div className="bt-card bt-panel" style={{marginBottom:14,borderColor:"rgba(120,174,251,.22)"}}>
+                <div className="bt-panel-title"><h3>KAP CSV dosyasından veri aktar</h3><span>Önce kontrol · sonra uygula</span></div>
+                <p className="bt-muted bt-small" style={{lineHeight:1.7,marginTop:0}}>CSV dosyasının ilk veri satırı okunur. Tanınan finansal alanlar aşağıda gösterilir; şirket kodu, dönem, kaynak, piyasa fiyatı ve eksik kalemler ayrıca girilmelidir.</p>
+                <label className="bt-button" style={{display:"inline-flex",cursor:"pointer"}}><FileUp size={14}/> CSV dosyası seç<input type="file" accept=".csv,text/csv" style={{display:"none"}} onChange={(event) => { void handleCsvFile(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
+                {csvImport && <div style={{marginTop:14,display:"grid",gap:10}}>
+                  <div className="bt-info-row"><span>Dosya / okunan satır</span><strong>{csvImport.fileName} · {csvImport.rowCount}</strong></div>
+                  <div className="bt-muted bt-small">Eşleşen alanlar: {Object.keys(csvImport.values).length ? Object.keys(csvImport.values).map((key) => financialFields.find((field) => field.key === key)?.label ?? key).join(" · ") : "Tanınan finansal alan bulunamadı."}</div>
+                  {csvImport.invalidNumbers.length > 0 && <div className="bt-alert red"><ShieldAlert size={14}/> Sayıya çevrilemeyen alanlar: {csvImport.invalidNumbers.join(", ")}. Bu alanlar aktarılmadı.</div>}
+                  {csvImport.unmappedHeaders.length > 0 && <div className="bt-alert"><ShieldAlert size={14}/> Tanınmayan sütunlar: {csvImport.unmappedHeaders.join(", ")}</div>}
+                  {csvImport.rowCount > 1 && <div className="bt-alert">Dosyada {csvImport.rowCount} veri satırı var. Güvenli aktarım için yalnızca ilk satır önizleniyor; diğer satırlar otomatik aktarılmadı.</div>}
+                  <div className="bt-editor-actions"><button className="bt-button" type="button" onClick={() => { setCsvImport(null); setCsvApplied(false); }}>Önizlemeyi temizle</button><button className="bt-button primary" type="button" disabled={Object.keys(csvImport.values).length === 0} onClick={applyCsvImport}>Eşleşen alanları forma aktar</button></div>
+                  {csvApplied && <div className="bt-alert"><BadgeCheck size={14}/> Eşleşen değerler forma aktarıldı. Analiz başlamadı; eksik alanları ve kaynak bilgilerini kontrol et.</div>}
+                </div>}
+              </div>
               <form onSubmit={(event) => { event.preventDefault(); void runFormAnalysis(); }}>
                 <div className="bt-form-grid five">
                   {companyFields.map((field) => <label className="bt-field" key={field.key}>
