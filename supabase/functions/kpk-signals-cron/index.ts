@@ -60,7 +60,23 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
     const apiError = error instanceof Error ? error.message : String(error)
     return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError }
   }
-  const trades = (j.result?.list ?? []) as any[]
+  const rawTrades = j?.result?.list
+  if (!Array.isArray(rawTrades)) {
+    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError: 'invalid whale payload: result.list is not an array' }
+  }
+
+  // A partial/malformed trade batch must not be interpreted as a valid zero-flow feed.
+  const trades = rawTrades as any[]
+  const validTrades = trades.every((t) => {
+    if (!t || typeof t !== 'object' || (t.side !== 'Buy' && t.side !== 'Sell')) return false
+    const price = Number(t.price)
+    const size = Number(t.size)
+    return Number.isFinite(price) && price > 0 && Number.isFinite(size) && size > 0
+  })
+  if (!validTrades) {
+    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: trades.length, qualifyingTrades: 0, apiError: 'invalid whale payload: malformed trade record' }
+  }
+
   let buyUsd = 0, sellUsd = 0, biggestUsd = 0
   let biggestSide: 'BUY' | 'SELL' | null = null
   let biggestTradeId: string | null = null
@@ -68,8 +84,8 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
   let biggestTradePrice: number | null = null
   let qualifyingTrades = 0
   for (const t of trades) {
-    const price = parseFloat(t.price)
-    const qty = parseFloat(t.size)
+    const price = Number(t.price)
+    const qty = Number(t.size)
     const usd = price * qty
     const isBuy = t.side === 'Buy'
     if (usd >= WHALE_THRESHOLD_USD) {
