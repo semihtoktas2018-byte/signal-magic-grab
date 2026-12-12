@@ -532,7 +532,7 @@ async function runCron() {
 
       // Linear USDT perpetual trades are tracked separately; they do not affect Spot signal scoring.
       const linearWhale = await fetchWhaleActivity(coin, 'linear')
-      whaleDiagnostics.push({ coin, market: 'linear', status: linearWhale.apiStatus, tradesScanned: linearWhale.tradesScanned, qualifyingTrades: linearWhale.qualifyingTrades, biggestUsd: linearWhale.biggestUsd, error: linearWhale.apiError })
+      whaleDiagnostics.push({ coin, market: 'linear', status: linearWhale.apiStatus, freshness: linearWhale.freshness, latestTradeAt: linearWhale.latestTradeAt, latestTradeAgeMs: linearWhale.latestTradeAgeMs, tradesScanned: linearWhale.tradesScanned, qualifyingTrades: linearWhale.qualifyingTrades, biggestUsd: linearWhale.biggestUsd, error: linearWhale.apiError })
       const whaleFlowSnapshot = calculateWhaleFlowSnapshot(
         { status: a.whale.apiStatus, buyUsd: a.whale.buyUsd, sellUsd: a.whale.sellUsd },
         { status: linearWhale.apiStatus, buyUsd: linearWhale.buyUsd, sellUsd: linearWhale.sellUsd },
