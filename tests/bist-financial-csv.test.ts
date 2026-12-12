@@ -3,7 +3,7 @@ import { mapFinancialCsvRow, parseFinancialCsv, parseTurkishNumber } from "../sr
 
 describe("KAP financial CSV import", () => {
   it("parses semicolon-separated Turkish CSV with quoted delimiters", () => {
-    const parsed = parseFinancialCsv('hasılat;net_donem_kari;not\\n"1.234.567,89";"245.000,50";"Konsolide; TL"');
+    const parsed = parseFinancialCsv('hasılat;net_donem_kari;not\n"1.234.567,89";"245.000,50";"Konsolide; TL"');
     expect(parsed.delimiter).toBe(";");
     expect(parsed.rows[0].not).toBe("Konsolide; TL");
     const mapped = mapFinancialCsvRow(parsed.rows[0]);
@@ -13,14 +13,14 @@ describe("KAP financial CSV import", () => {
   });
 
   it("supports tab-delimited exports and escaped quotes", () => {
-    const parsed = parseFinancialCsv('net_borc\\tfavok\\n"1.200"\\t"Şirket ""A"""');
-    expect(parsed.delimiter).toBe("\\t");
+    const parsed = parseFinancialCsv('net_borc\tfavok\n"1.200"\t"Şirket ""A"""');
+    expect(parsed.delimiter).toBe("\t");
     expect(parsed.rows[0].favok).toBe('Şirket "A"');
   });
 
   it("rejects malformed, oversized and duplicate-header CSV", () => {
-    expect(() => parseFinancialCsv('a;b\\n"broken;2')).toThrow();
-    expect(() => parseFinancialCsv("a;a\\n1;2")).toThrow();
+    expect(() => parseFinancialCsv('a;b\n"broken;2')).toThrow();
+    expect(() => parseFinancialCsv("a;a\n1;2")).toThrow();
     expect(() => parseFinancialCsv("x".repeat(5_000_001))).toThrow();
   });
 
