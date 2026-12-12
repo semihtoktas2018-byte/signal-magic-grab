@@ -823,6 +823,78 @@ export interface MarketKline {
   volume: number;
 }
 
+export interface HistoricalReplayDecision {
+  decisionId: string;
+  coin: string;
+  decisionAtMs: number;
+}
+export interface HistoricalReplayCandle {
+  coin: string;
+  candle: MarketKline;
+}
+export interface HistoricalReplayInput {
+  decisions: HistoricalReplayDecision[];
+  candles: HistoricalReplayCandle[];
+  whaleSnapshots: HistoricalWhaleSnapshot[];
+  intervalMinutes?: number;
+  minCandles?: number;
+  maxWhaleAgeMs: number;
+}
+export interface HistoricalReplayDatasetRow {
+  decision: HistoricalReplayDecision;
+  candleStatus: "ready" | "no_candles" | "insufficient_candles" | "invalid_candles";
+  candles: MarketKline[];
+  spotWhale: HistoricalWhaleSelection;
+  linearWhale: HistoricalWhaleSelection;
+}
+/** Assembles a time-safe replay dataset; it does not calculate signals or outcomes. */
+export function assembleHistoricalReplayDataset(
+  input: HistoricalReplayInput,
+): HistoricalReplayDatasetRow[] {
+  const intervalMinutes = input.intervalMinutes ?? 15;
+  const minCandles = input.minCandles ?? 50;
+  if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0 ||
+      !Number.isInteger(minCandles) || minCandles <= 0 ||
+      !Number.isFinite(input.maxWhaleAgeMs) || input.maxWhaleAgeMs < 0) {
+    throw new RangeError("Historical replay configuration is invalid.");
+  }
+  return input.decisions.map((decision) => {
+    if (!decision.decisionId || !decision.coin ||
+        !Number.isFinite(decision.decisionAtMs) || decision.decisionAtMs < 0) {
+      throw new RangeError("Historical replay decision has invalid identity or timestamp.");
+    }
+    const intervalMs = intervalMinutes * 60 * 1000;
+    const eligibleCandles = input.candles
+      .filter((item) => item.coin === decision.coin &&
+        item.candle.openTime + intervalMs <= decision.decisionAtMs)
+      .map((item) => item.candle)
+      .sort((a, b) => a.openTime - b.openTime);
+    let candleStatus: HistoricalReplayDatasetRow["candleStatus"];
+    if (eligibleCandles.length === 0) {
+      candleStatus = "no_candles";
+    } else {
+      try {
+        validateKlineSeries(eligibleCandles, intervalMinutes);
+        candleStatus = eligibleCandles.length >= minCandles ? "ready" : "insufficient_candles";
+      } catch {
+        candleStatus = "invalid_candles";
+      }
+    }
+    return {
+      decision,
+      candleStatus,
+      candles: candleStatus === "ready" ? eligibleCandles : [],
+      spotWhale: selectHistoricalWhaleSnapshot(
+        input.whaleSnapshots, decision.coin, "spot", decision.decisionAtMs, input.maxWhaleAgeMs,
+      ),
+      linearWhale: selectHistoricalWhaleSnapshot(
+        input.whaleSnapshots, decision.coin, "linear", decision.decisionAtMs, input.maxWhaleAgeMs,
+      ),
+    };
+  });
+}
+
+
 export function validateKlineSeries(candles: MarketKline[], intervalMinutes = 15): void {
   if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0) {
     throw new RangeError("Kline interval must be a positive integer.");
