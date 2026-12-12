@@ -590,6 +590,26 @@ export function resolveSignalFromCandles(
 }
 
 
+export type WhaleFeedFreshness = "fresh" | "stale" | "unknown" | "invalid";
+
+/** Classifies the newest exchange trade timestamp; future timestamps beyond clock skew are invalid. */
+export function classifyWhaleFeedFreshness(
+  latestTradeAtMs: number | null,
+  nowMs: number,
+  maxAgeMs: number,
+  allowedFutureSkewMs = 60_000,
+): WhaleFeedFreshness {
+  if (
+    !Number.isFinite(nowMs) || !Number.isFinite(maxAgeMs) || maxAgeMs < 0 ||
+    !Number.isFinite(allowedFutureSkewMs) || allowedFutureSkewMs < 0
+  ) return "invalid";
+  if (latestTradeAtMs === null) return "unknown";
+  if (!Number.isFinite(latestTradeAtMs) || latestTradeAtMs <= 0) return "invalid";
+  const ageMs = nowMs - latestTradeAtMs;
+  if (ageMs < -allowedFutureSkewMs) return "invalid";
+  return ageMs > maxAgeMs ? "stale" : "fresh";
+}
+
 export interface WhaleFlowInput {
   status: "ok" | "error";
   buyUsd: number;
