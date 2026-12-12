@@ -14,6 +14,7 @@ import {
   evaluateCandleOutcome,
   getTradeLevels,
   resolveSignalFromCandles,
+  selectHistoricalWhaleSnapshot,
   validateKlineSeries,
 } from "./_shared/signal-math.ts";
 
@@ -417,4 +418,36 @@ Deno.test("15-minute OHLCV validator rejects missing intervals and invalid range
     ]);
   } catch { ohlcThrew = true; }
   assert(ohlcThrew, "high below open/close must throw");
+});
+
+
+Deno.test("historical whale selection never uses future snapshots", () => {
+  const snapshots = [
+    { coin: "BTCUSDT", market: "spot" as const, snapshotAtMs: 1_000, apiStatus: "ok" as const, freshness: "fresh" as const, buyUsd: 300_000, sellUsd: 0 },
+    { coin: "BTCUSDT", market: "spot" as const, snapshotAtMs: 2_000, apiStatus: "ok" as const, freshness: "fresh" as const, buyUsd: 0, sellUsd: 400_000 },
+  ];
+  const selected = selectHistoricalWhaleSnapshot(snapshots, "BTCUSDT", "spot", 1_500, 10_000);
+  equal(selected.status, "fresh", "past observation remains eligible");
+  equal(selected.snapshot?.snapshotAtMs, 1_000, "future observation is excluded");
+  equal(selected.snapshot?.buyUsd, 300_000, "selected flow is from the past");
+});
+
+Deno.test("historical whale selection does not fall back past a newer failed observation", () => {
+  const snapshots = [
+    { coin: "ETHUSDT", market: "linear" as const, snapshotAtMs: 1_000, apiStatus: "ok" as const, freshness: "fresh" as const, buyUsd: 500_000, sellUsd: 0 },
+    { coin: "ETHUSDT", market: "linear" as const, snapshotAtMs: 2_000, apiStatus: "error" as const, freshness: "invalid" as const, buyUsd: 0, sellUsd: 0 },
+  ];
+  const selected = selectHistoricalWhaleSnapshot(snapshots, "ETHUSDT", "linear", 2_500, 10_000);
+  equal(selected.status, "unavailable", "latest failed observation remains unavailable");
+  equal(selected.snapshot?.snapshotAtMs, 2_000, "older success is not substituted");
+});
+
+Deno.test("historical whale selection marks old observations stale and reports missing history", () => {
+  const snapshots = [
+    { coin: "SOLUSDT", market: "spot" as const, snapshotAtMs: 1_000, apiStatus: "ok" as const, freshness: "fresh" as const, buyUsd: 0, sellUsd: 350_000 },
+  ];
+  const stale = selectHistoricalWhaleSnapshot(snapshots, "SOLUSDT", "spot", 12_000, 5_000);
+  equal(stale.status, "stale", "age limit is enforced");
+  const missing = selectHistoricalWhaleSnapshot(snapshots, "SOLUSDT", "linear", 12_000, 5_000);
+  equal(missing.status, "no_snapshot", "no matching market history is explicit");
 });
