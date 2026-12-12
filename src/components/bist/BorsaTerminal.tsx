@@ -13,7 +13,7 @@ import {
   validateFootnoteReview, FOOTNOTE_CATEGORIES,
   type FootnoteAnalysis, type FootnoteReview,
 } from "@/lib/bist/footnotes";
-import { runBistAnalysis, runBistFootnoteReview } from "@/lib/api/bist.functions";
+import { runBistAnalysis, runBistFootnoteReview, listMyBistAnalyses, saveMyBistAnalysis } from "@/lib/api/bist.functions";
 import { mapFinancialCsvRow, parseFinancialCsv } from "@/lib/bist/financial-csv";
 
 type Section = "overview" | "company" | "footnotes" | "compare";
@@ -22,6 +22,18 @@ type CompanyRecord = {
   analysis: BistAnalysis;
   footnotes?: FootnoteAnalysis;
 };
+type SavedAnalysis = {
+  id: string;
+  ticker: string;
+  company_name: string;
+  period: string;
+  source: string;
+  source_date: string;
+  input_data: BistFinancialInput;
+  analysis_data: BistAnalysis;
+  created_at: string;
+};
+
 type CsvImportPreview = {
   fileName: string;
   rowCount: number;
@@ -134,6 +146,9 @@ export function BorsaTerminal() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [csvImport, setCsvImport] = useState<CsvImportPreview | null>(null);
   const [csvApplied, setCsvApplied] = useState(false);
+  const [savedAnalyses, setSavedAnalyses] = useState<SavedAnalysis[]>([]);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyMessage, setHistoryMessage] = useState("");
 
   const nav: { id: Section; label: string; icon: LucideIcon }[] = [
     { id: "overview", label: "Genel bakış", icon: Gauge },
@@ -247,6 +262,56 @@ export function BorsaTerminal() {
     } catch (cause) {
       setFootnoteError(cause instanceof Error ? cause.message : "Dipnot incelemesi tamamlanamadı.");
     } finally { setBusy(false); }
+  };
+
+  const saveAnalysisToHistory = async () => {
+    if (!analysedInput || !result) return;
+    setHistoryBusy(true);
+    setHistoryMessage("");
+    try {
+      const saved = await saveMyBistAnalysis({ data: { payload: analysedInput } }) as SavedAnalysis;
+      setSavedAnalyses((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
+      setHistoryMessage("Analiz kişisel geçmişine güvenli şekilde kaydedildi.");
+    } catch (cause) {
+      setHistoryMessage(cause instanceof Error ? cause.message : "Kayıt başarısız. Giriş yaptığını kontrol et.");
+    } finally {
+      setHistoryBusy(false);
+    }
+  };
+
+  const loadMyHistory = async () => {
+    setHistoryBusy(true);
+    setHistoryMessage("");
+    try {
+      const rows = await listMyBistAnalyses() as SavedAnalysis[];
+      setSavedAnalyses(rows);
+      setHistoryMessage(rows.length ? `${rows.length} kayıt yüklendi.` : "Henüz kayıtlı analiz yok.");
+    } catch (cause) {
+      setHistoryMessage(cause instanceof Error ? cause.message : "Geçmiş alınamadı. Giriş yaptığını kontrol et.");
+    } finally {
+      setHistoryBusy(false);
+    }
+  };
+
+  const openSavedAnalysis = (saved: SavedAnalysis) => {
+    const input = saved.input_data;
+    const analysis = saved.analysis_data;
+    setAnalysedInput(input);
+    setResult({
+      ticker: saved.ticker,
+      companyName: saved.company_name,
+      period: saved.period,
+      source: saved.source,
+      sourceDate: saved.source_date,
+      analysis,
+      processedAt: saved.created_at,
+      mode: "saved-history",
+    });
+    setRaw(JSON.stringify(input, null, 2));
+    setFormValues(Object.fromEntries(
+      Object.entries(input).map(([key, value]) => [key, String(value)]),
+    ) as Record<keyof BistFinancialInput, string>);
+    setSection("overview");
   };
 
   const saveForCompare = () => {
@@ -435,11 +500,11 @@ export function BorsaTerminal() {
                   <div className="bt-info-row"><span>Sunucu doğrulaması</span><strong style={{color:"var(--bt-green)"}}>AKTİF</strong></div>
                   <div className="bt-info-row"><span>KAP belge çekimi</span><strong>BAĞLI DEĞİL</strong></div>
                   <div className="bt-info-row"><span>Canlı BIST fiyatı</span><strong>BAĞLI DEĞİL</strong></div>
-                  <div className="bt-info-row"><span>Kalıcı analiz arşivi</span><strong>HENÜZ YOK</strong></div>
+                  <div className="bt-info-row"><span>Kalıcı analiz arşivi</span><strong style={{color:"var(--bt-green)"}}>KULLANICI HESABIYLA</strong></div>
                 </div>
               </section>
             </div>
-            {result && <><div className="bt-section-head"><div><h2>Son analiz · {result.ticker}</h2><p>{result.companyName} · {result.period}</p></div><button className="bt-button" onClick={saveForCompare}>Karşılaştırmaya ekle <ArrowUpRight size={13}/></button></div><div className="bt-grid-4">{metrics.map((item) => <Metric key={item.label} {...item}/>)}</div></>}
+            {result && <><div className="bt-section-head"><div><h2>Son analiz · {result.ticker}</h2><p>{result.companyName} · {result.period}</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="bt-button" disabled={historyBusy} onClick={saveAnalysisToHistory}>{historyBusy ? "Kaydediliyor…" : "Kişisel geçmişe kaydet"}</button><button className="bt-button" onClick={saveForCompare}>Karşılaştırmaya ekle <ArrowUpRight size={13}/></button></div></div>{historyMessage && <div className="bt-alert"><LockKeyhole size={14}/>{historyMessage}</div>}<div className="bt-grid-4">{metrics.map((item) => <Metric key={item.label} {...item}/>)}</div></>}
             <div className="bt-alert"><ShieldAlert size={15}/> Bu terminal şu anda manuel kaynaklı verilerle çalışır. Canlı piyasa akışı, otomatik KAP indirme ve kalıcı kullanıcı arşivi henüz etkin değildir.</div>
           </>}
 
@@ -551,7 +616,10 @@ export function BorsaTerminal() {
           {section === "compare" && <>
             <div className="bt-section-head" style={{marginTop:0}}><div><h2>Şirket karşılaştırma masası</h2><p>Aynı dönem ve tutarlı veri setiyle karşılaştır.</p></div><span className="bt-top-chip">{records.length} şirket</span></div>
             {records.length ? <div className="bt-table-wrap"><table className="bt-table"><thead><tr><th>ŞİRKET</th><th>ROE</th><th>ROIC</th><th>F/K</th><th>PD/DD</th><th>FD/FAVÖK</th><th>NET BORÇ/FAVÖK</th><th>FCF</th><th>DİPNOT RİSKİ</th></tr></thead><tbody>{records.map((record) => <tr key={record.input.ticker}><td>{record.input.ticker}<div className="bt-muted bt-tiny">{record.input.companyName} · {record.input.period}</div></td><td>{pct(record.analysis.roe)}</td><td>{pct(record.analysis.roic)}</td><td>{multiple(record.analysis.pe)}</td><td>{multiple(record.analysis.pb)}</td><td>{multiple(record.analysis.evEbitda)}</td><td>{multiple(record.analysis.netDebtEbitda)}</td><td>{money(record.analysis.fcf)}</td><td>{record.footnotes?.riskCount ?? "İncelenmedi"}</td></tr>)}</tbody></table></div> : <EmptyPanel title="Karşılaştırma listesi boş" text="Şirket analizi ekranında verileri hesapla ve karşılaştırma listesine ekle. Liste bu oturumda tutulur." icon={GitCompareArrows}/>}
-            <div className="bt-alert"><LockKeyhole size={14}/> Karşılaştırma listesi şimdilik oturum belleğinde tutulur; kalıcı arşiv için ayrıca güvenli veritabanı tasarımı gerekir.</div>
+            <div className="bt-section-head" style={{marginTop:18}}><div><h3>Kişisel analiz geçmişim</h3><p>Yalnızca giriş yapan hesabın kayıtları listelenir.</p></div><button className="bt-button" disabled={historyBusy} onClick={loadMyHistory}>{historyBusy ? "Yükleniyor…" : "Geçmişimi getir"}</button></div>
+            {historyMessage && <div className="bt-alert"><LockKeyhole size={14}/>{historyMessage}</div>}
+            {savedAnalyses.length > 0 && <div className="bt-table-wrap"><table className="bt-table"><thead><tr><th>ŞİRKET</th><th>DÖNEM</th><th>KAYIT TARİHİ</th><th>İŞLEM</th></tr></thead><tbody>{savedAnalyses.map((saved) => <tr key={saved.id}><td>{saved.ticker}<div className="bt-muted bt-tiny">{saved.company_name}</div></td><td>{saved.period}</td><td>{new Date(saved.created_at).toLocaleString("tr-TR")}</td><td><button className="bt-button" onClick={() => openSavedAnalysis(saved)}>Analizi aç</button></td></tr>)}</tbody></table></div>}
+            <div className="bt-alert"><LockKeyhole size={14}/> Kişisel geçmişe erişmek için giriş yapmalısın. Kayıtlar kullanıcı hesabına bağlıdır; diğer kullanıcılar göremez.</div>
           </>}
 
           <footer className="bt-footer"><span>KELTOŞ · EQUITY INTELLIGENCE<br/>Araştırma ve karar destek aracı.</span><span>Canlı BIST fiyatı ve otomatik KAP belge çekimi bu sürümde bağlı değildir. Kaynak doğrulanmadan sonuçlar yatırım kararı için kullanılmamalıdır.</span></footer>
