@@ -92,6 +92,44 @@ Deno.test("historical kline loader stops after configured retry limit", async ()
   equal(calls, 2, "one initial request plus one retry");
 });
 
+Deno.test("historical kline loader retries transient network failures", async () => {
+  let calls = 0;
+  const networkThenOk: HistoricalKlineFetch = async () => {
+    calls++;
+    if (calls === 1) throw new Error("temporary connection reset");
+    return new Response(JSON.stringify({
+      retCode: 0,
+      result: { list: [["0", "100", "102", "99", "101", "10"]] },
+    }), { status: 200 });
+  };
+  const delays: number[] = [];
+  const candles = await fetchHistoricalKlines({
+    symbol: "BTCUSDT", startTimeMs: 0, endTimeMs: 0, maxRetries: 2,
+  }, networkThenOk, async (ms) => { delays.push(ms); });
+  equal(candles.length, 1, "network retry returns candle");
+  equal(calls, 2, "one retry after network error");
+  equal(delays[0], 250, "network retry uses first backoff");
+});
+
+Deno.test("historical kline loader rejects duplicate timestamps", async () => {
+  const duplicateRows = [
+    ["0", "100", "102", "99", "101", "10"],
+    ["0", "100", "102", "99", "101", "10"],
+  ];
+  const duplicateFetch: HistoricalKlineFetch = async () => new Response(JSON.stringify({
+    retCode: 0, result: { list: duplicateRows },
+  }), { status: 200 });
+  let threw = false;
+  try {
+    await fetchHistoricalKlines({
+      symbol: "BTCUSDT", startTimeMs: 0, endTimeMs: 0, requireComplete: false,
+    }, duplicateFetch);
+  } catch (error) {
+    threw = String(error).includes("Duplicate historical candle");
+  }
+  assert(threw, "duplicate timestamps must be rejected");
+});
+
 Deno.test("historical kline loader rejects incomplete history by default", async () => {
   const { fetcher } = mockFetch(new Map([[0, [
     ["0", "100", "102", "99", "101", "10"],
