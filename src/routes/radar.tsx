@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminNavLinks } from "@/components/AdminNavLinks";
+import { detectRadarEvents } from "@/lib/radar-events";
 
 export const Route = createFileRoute("/radar")({
   head: () => ({
@@ -173,6 +174,7 @@ function MarketXRay() {
   const bidShare = totalDepth > 0 ? (bidsUsd / totalDepth) * 100 : null;
   const funding = numberOrNull(ticker?.fundingRate);
   const priceChange = numberOrNull(ticker?.price24hPcnt);
+  const radarEvents = activeSnapshot ? detectRadarEvents({ symbol, priceChangePct: priceChange == null ? null : priceChange * 100, oiChangePct: oiChange, fundingRate: funding, longSharePct: longShare, bidSharePct: bidShare }) : [];
 
   return (
     <main className="xray-shell">
@@ -183,6 +185,7 @@ function MarketXRay() {
         .xray-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:30px 0 22px;flex-wrap:wrap}.xray-eyebrow{color:#f5b629;font-size:11px;letter-spacing:.18em;font-weight:800}.xray-head h1{font-size:clamp(28px,4vw,42px);margin:8px 0;color:#fff}.xray-head p{margin:0;color:#9ba5b5;max-width:720px;line-height:1.6;font-size:14px}
         .xray-controls{display:flex;gap:10px;align-items:center}.xray-controls select,.xray-controls button{background:#111722;border:1px solid rgba(245,182,41,.32);color:#f5c75e;padding:11px 14px;border-radius:10px;font-weight:700}.xray-controls button{cursor:pointer}.xray-controls button:disabled{opacity:.55;cursor:wait}
         .xray-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.xray-card{background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.018));border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:18px;min-width:0}.xray-label{font-size:11px;color:#9ba5b5;letter-spacing:.08em;text-transform:uppercase}.xray-value{font-size:clamp(20px,2.5vw,28px);font-weight:850;margin:10px 0 6px;overflow-wrap:anywhere}.xray-sub{font-size:12px;color:#9ba5b5;line-height:1.5}.xray-positive{color:#34d399}.xray-negative{color:#fb7185}.xray-neutral{color:#f5c75e}
+        .xray-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 18px}.xray-event{border:1px solid rgba(245,182,41,.25);border-radius:12px;padding:14px;background:rgba(245,182,41,.055)}.xray-event strong{display:block;color:#f5c75e;font-size:13px;margin-bottom:5px}.xray-event p{margin:0;color:#cbd5e1;font-size:12px;line-height:1.5}.xray-event-empty{padding:14px;border:1px dashed rgba(255,255,255,.16);border-radius:12px;color:#9ba5b5;font-size:12px}.xray-event-note{color:#7f8a9b;font-size:11px;margin:0 0 12px;line-height:1.5}
         .xray-section{margin-top:18px}.xray-section h2{font-size:17px;margin:0 0 12px;color:#f5c75e}.xray-depth{height:12px;background:#283140;border-radius:99px;overflow:hidden;display:flex;margin:12px 0}.xray-depth-buy{background:#34d399}.xray-depth-sell{background:#fb7185}.xray-split{display:flex;justify-content:space-between;gap:12px;color:#cbd5e1;font-size:13px}.xray-status{margin:16px 0;padding:12px 14px;border-radius:10px;background:rgba(245,182,41,.07);border:1px solid rgba(245,182,41,.18);color:#d7c08a;font-size:12px;line-height:1.55}.xray-error{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.25);color:#fecaca}.xray-foot{margin-top:24px;color:#7f8a9b;font-size:11px;line-height:1.6}
         @media(max-width:900px){.xray-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.xray-shell{padding:15px}.xray-grid{grid-template-columns:1fr}.xray-links{gap:10px}.xray-head{align-items:flex-start}.xray-controls{width:100%}.xray-controls select{flex:1}}
       `}</style>
@@ -211,6 +214,11 @@ function MarketXRay() {
         {lastError ? <div className="xray-status xray-error">{lastError}</div> : null}
         {activeSnapshot ? (
           <>
+            <section className="xray-section" aria-label="Yakalanan piyasa hareketleri">
+              <h2>Radar · Yakalanan hareketler</h2>
+              <p className="xray-event-note">Seçili paritede eşik aşan piyasa koşulları. Bunlar işlem sinyali değil, kontrol edilmesi gereken anlık uyarılardır.</p>
+              {radarEvents.length ? <div className="xray-events">{radarEvents.map((event) => <article className="xray-event" key={event.id}><strong>{event.title}</strong><p>{event.detail}</p></article>)}</div> : <div className="xray-event-empty">Şu an tanımlı radar eşiklerini aşan bir hareket yok. Veriler yenilendikçe tekrar kontrol edilir.</div>}
+            </section>
             <section className="xray-grid" aria-label="Piyasa göstergeleri">
               <article className="xray-card">
                 <div className="xray-label">Son fiyat · 24 saat</div>
