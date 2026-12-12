@@ -13,7 +13,7 @@
 // eşleşmezse 401 döner.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, compareSignalScores, compareV1V2, getTradeLevels, TAKE_PROFIT_PCT, STOP_LOSS_PCT, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
+import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, calculateWhaleFlowSnapshot, compareSignalScores, compareV1V2, getTradeLevels, TAKE_PROFIT_PCT, STOP_LOSS_PCT, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
 
 // ============================================================
 // Konfigürasyon
@@ -504,6 +504,19 @@ async function runCron() {
       // Linear USDT perpetual trades are tracked separately; they do not affect Spot signal scoring.
       const linearWhale = await fetchWhaleActivity(coin, 'linear')
       whaleDiagnostics.push({ coin, market: 'linear', status: linearWhale.apiStatus, tradesScanned: linearWhale.tradesScanned, qualifyingTrades: linearWhale.qualifyingTrades, biggestUsd: linearWhale.biggestUsd, error: linearWhale.apiError })
+      const whaleFlowSnapshot = calculateWhaleFlowSnapshot(
+        { status: a.whale.apiStatus, buyUsd: a.whale.buyUsd, sellUsd: a.whale.sellUsd },
+        { status: linearWhale.apiStatus, buyUsd: linearWhale.buyUsd, sellUsd: linearWhale.sellUsd },
+      )
+      whaleDiagnostics.push({
+        coin,
+        market: 'combined',
+        relationship: whaleFlowSnapshot.relationship,
+        spotAvailability: whaleFlowSnapshot.spot.availability,
+        spotImbalance: whaleFlowSnapshot.spot.imbalance,
+        linearAvailability: whaleFlowSnapshot.linear.availability,
+        linearImbalance: whaleFlowSnapshot.linear.imbalance,
+      })
       if (linearWhale.biggestUsd > 0 && linearWhale.biggestSide && linearWhale.biggestTradeId && linearWhale.biggestTradeAt && linearWhale.biggestTradePrice !== null) {
         const { error: linearWhaleErr } = await supabase.from('whale_events').upsert({
           source_trade_id: `linear:${linearWhale.biggestTradeId}`,
@@ -520,6 +533,7 @@ async function runCron() {
         v2: a.v2.direction, v2Score: a.v2.score, v2Bias: a.v2.bias,
         v2Quality: a.v2.quality, agreement: a.v2Agreement,
         v2Coverage: a.v2.coverage, fundingRate: a.fundingRate, comparison: a.v2Comparison,
+        whaleFlow: whaleFlowSnapshot,
       })
 
       // Compare current tickers from both exchanges; do not mix a candle close with a live ticker.
