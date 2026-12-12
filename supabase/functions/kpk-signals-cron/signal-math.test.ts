@@ -3,6 +3,7 @@ import {
   calculateEma,
   calculateMacdHistogram,
   calculatePerformanceSummary,
+  calculateNetPerformanceSummary,
   calculateRelativeVolumeRatio,
   calculateRsi,
   calculateV1Signal,
@@ -70,6 +71,40 @@ Deno.test("performance excludes pending and expired signals from hit rate and EV
   near(summary.grossTheoreticalEvPct ?? -1, ((2 * 0.025 - 1 * 0.02) / 3) * 100, "gross EV");
   equal(summary.byDirection.BUY.closed, 2, "BUY closed count");
   equal(summary.byDirection.SELL.closed, 1, "SELL closed count");
+});
+
+Deno.test("net performance deducts round-trip costs and per-trade funding", () => {
+  const summary = calculateNetPerformanceSummary([
+    { signal: "BUY", result: "tuttu", fundingCostPct: 0.0002 },
+    { signal: "SELL", result: "tutmadi", fundingCostPct: -0.0001 },
+    { signal: "SELL", result: "bekliyor" },
+    { signal: "BUY", result: "suresi_doldu" },
+  ], {
+    roundTripFeePct: 0.001,
+    spreadPct: 0.0005,
+    slippagePct: 0.0005,
+  });
+  equal(summary.closed, 2, "only decisive outcomes enter net EV");
+  const expected = ((0.025 - 0.002 - 0.0002) + (-0.02 - 0.002 + 0.0001)) / 2 * 100;
+  near(summary.netTheoreticalEvPct ?? 999, expected, "net theoretical EV");
+  near(summary.averageFundingCostPct ?? 999, 0.00005 * 100, "average funding cost");
+  equal(summary.byDirection.BUY.closed, 1, "BUY net sample count");
+  equal(summary.byDirection.SELL.closed, 1, "SELL net sample count");
+});
+
+Deno.test("net performance rejects invalid execution costs and funding inputs", () => {
+  let invalidCost = false;
+  try {
+    calculateNetPerformanceSummary([], { roundTripFeePct: -0.01, spreadPct: 0, slippagePct: 0 });
+  } catch { invalidCost = true; }
+  assert(invalidCost, "negative execution cost must be rejected");
+  let invalidFunding = false;
+  try {
+    calculateNetPerformanceSummary([{ signal: "BUY", result: "tuttu", fundingCostPct: Number.NaN }], {
+      roundTripFeePct: 0, spreadPct: 0, slippagePct: 0,
+    });
+  } catch { invalidFunding = true; }
+  assert(invalidFunding, "non-finite funding must be rejected");
 });
 
 Deno.test("performance returns null rates when there are no closed signals", () => {
