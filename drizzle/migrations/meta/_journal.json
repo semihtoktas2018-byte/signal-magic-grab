@@ -8,6 +8,13 @@
       "when": 1791832726345,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797082589502,
+      "tag": "0001_apply_white_label_branding",
+      "breakpoints": true
     }
   ]
 }

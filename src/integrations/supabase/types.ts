@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_branding: {
+        Row: {
+          accent_color: string
+          brand_name: string
+          contact_whatsapp: string
+          footer_text: string
+          logo_url: string
+          primary_color: string
+          singleton: boolean
+          tagline: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accent_color?: string
+          brand_name?: string
+          contact_whatsapp?: string
+          footer_text?: string
+          logo_url?: string
+          primary_color?: string
+          singleton?: boolean
+          tagline?: string
+          updated_at?: string
+        }
+        Update: {
+          accent_color?: string
+          brand_name?: string
+          contact_whatsapp?: string
+          footer_text?: string
+          logo_url?: string
+          primary_color?: string
+          singleton?: boolean
+          tagline?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       exchange_prices: {
         Row: {
           bybit_price: number
