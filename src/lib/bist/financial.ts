@@ -17,7 +17,7 @@ export type BistFinancialInput = {
   netDebt: number;
   ebitdaTtm: number;
   ebitTtm: number;
-  taxRatePct: number;
+  taxRatePct: number | null;
 };
 
 export type BistAnalysis = {
@@ -45,14 +45,14 @@ const ratio = (numerator: number, denominator: number): number | null =>
 
 export function analyzeBistCompany(input: BistFinancialInput): BistAnalysis {
   const averageEquity = (input.equityCurrent + input.equityPrevious) / 2;
-  const nopat = input.ebitTtm * (1 - input.taxRatePct / 100);
+  const nopat = input.taxRatePct === null ? null : input.ebitTtm * (1 - input.taxRatePct / 100);
   // Approximation: invested capital is average equity plus net debt.
   // Use a proper average interest-bearing debt and cash breakdown when available.
   const investedCapital = averageEquity + input.netDebt;
   const enterpriseValue = input.marketCap + input.netDebt;
   const fcf = input.operatingCashFlowTtm - input.capexTtm;
   const roe = ratio(input.netIncomeTtm, averageEquity);
-  const roic = ratio(nopat, investedCapital);
+  const roic = nopat === null ? null : ratio(nopat, investedCapital);
   const pe = ratio(input.marketCap, input.netIncomeTtm);
   const pb = ratio(input.marketCap, input.equityCurrent);
   const evEbitda = enterpriseValue > 0 ? ratio(enterpriseValue, input.ebitdaTtm) : null;
@@ -90,7 +90,9 @@ export function analyzeBistCompany(input: BistFinancialInput): BistAnalysis {
     flags.push("Önceki dönem net kârı sıfır veya negatif: net kâr büyümesi standart yüzde olarak hesaplanmadı.");
   if (input.source.trim() === "" || input.sourceDate.trim() === "" || input.period.trim() === "")
     flags.push("Kaynak, dönem veya veri tarihi eksik: analiz doğrulanmış kabul edilmemeli.");
-  if (input.taxRatePct < 0 || input.taxRatePct > 100)
+  if (input.taxRatePct === null)
+    flags.push("Vergi oranı kaynak rapordan doğrulanmadı: ROIC hesaplanmadı.");
+  else if (input.taxRatePct < 0 || input.taxRatePct > 100)
     flags.push("Vergi oranı %0-%100 aralığı dışında; ROIC hesaplaması kontrol edilmeli.");
 
   return {
@@ -112,6 +114,7 @@ export function analyzeBistCompany(input: BistFinancialInput): BistAnalysis {
       "ROIC, ortalama özkaynak + net borç yaklaşımıyla yaklaşık hesaplanır; ayrıntılı faizli borç ve nakit kırılımı gerekir.",
       "F/K ve PD/DD piyasa değeri girişine bağlıdır; fiyatın ve pay adedinin aynı tarihli olması gerekir.",
       "TTM veriler son dört çeyreği kapsamalıdır; dokuz aylık kümülatif veriler doğrudan TTM yerine kullanılamaz.",
+      "Vergi oranı doğrulanmadıysa ROIC hesaplanmaz; varsayılan vergi oranı kullanılmaz.",
       "Enflasyon muhasebesi, tek seferlik gelir/gider ve konsolidasyon kapsamı ayrıca incelenmelidir.",
     ],
   };
@@ -127,9 +130,10 @@ export function validateBistInput(value: unknown): value is BistFinancialInput {
     "operatingCashFlowTtm", "capexTtm", "netDebt", "ebitdaTtm", "ebitTtm", "taxRatePct",
   ];
   return textFields.every((key) => typeof v[key] === "string" && v[key].trim().length > 0 && v[key].length <= 200) &&
-    numberFields.every((key) => typeof v[key] === "number" && Number.isFinite(v[key]) && Math.abs(v[key]) <= 1e15) &&
+    numberFields.filter((key) => key !== "taxRatePct").every((key) => typeof v[key] === "number" && Number.isFinite(v[key]) && Math.abs(v[key] as number) <= 1e15) &&
+    (v.taxRatePct === null || (typeof v.taxRatePct === "number" && Number.isFinite(v.taxRatePct) && Math.abs(v.taxRatePct) <= 1e15)) &&
     Number(v.capexTtm) >= 0 &&
     Number(v.marketPrice) >= 0 &&
     Number(v.marketCap) >= 0 &&
-    Number(v.taxRatePct) >= 0 && Number(v.taxRatePct) <= 100;
+    (v.taxRatePct === null || (Number(v.taxRatePct) >= 0 && Number(v.taxRatePct) <= 100));
 }
