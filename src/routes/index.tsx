@@ -265,6 +265,7 @@ function Landing() {
           <a href="/whale">{t("whaleRadar")}</a>
           <a href="/exchange">{t("exchangeCompare")}</a>
           <a href="/radar">Piyasa Röntgeni</a>
+          <a href="/borsa">Borsa Analytics</a>
           <a href="/news">Haberler</a>
           {isAdmin && <a href="/branding">Marka ayarları</a>}
           {isAdmin && <a href="/admin/users">Kullanıcı yönetimi</a>}
