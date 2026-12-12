@@ -15,6 +15,13 @@
       "when": 1797082589502,
       "tag": "0001_apply_white_label_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797084000000,
+      "tag": "0002_create_brand_assets_bucket",
+      "breakpoints": true
     }
   ]
 }
