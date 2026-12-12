@@ -80,3 +80,8 @@ The server functions are stateless. They do not persist submitted financial data
 - Numeric financial inputs are finite and capped to prevent extreme values from overflowing calculations.
 - Footnote reviews reject duplicate categories, duplicate finding IDs, blank source metadata, blank finding titles/descriptions, and oversized payloads.
 - The comparison workspace saves the exact financial input snapshot that generated the server-side result, rather than reading potentially edited JSON after analysis.
+
+
+## Guided operator entry
+
+The company analysis workspace provides a structured financial-data form for operators who do not want to edit JSON. It captures company identity, reporting period, source URL/document and source date, followed by the financial statement values required by the calculation engine. All monetary values must use TRY and a consistent scale. The advanced JSON editor remains available for controlled bulk entry and diagnostics; both entry paths submit the same validated payload to the server-side analysis function.
