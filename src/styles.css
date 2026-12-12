@@ -207,3 +207,116 @@ html body main.bg-slate-950 { background: var(--mat-bg); }
 html body main :is(.bg-slate-900\/70, .bg-slate-900) { background: var(--mat-surface); }
 html body main :is(.border-slate-700, .border-slate-800) { border-color: var(--mat-line-strong); }
 html body main .bg-blue-600 { background: var(--mat-gold); color: oklch(0.2 0.03 70); }
+
+
+/* Clean panel pass — presentation only; keep page logic and data flows intact. */
+:root {
+  --mat-bg: oklch(0.16 0.012 255);
+  --mat-surface: oklch(0.205 0.012 255);
+  --mat-surface-2: oklch(0.235 0.014 255);
+  --mat-line: oklch(1 0 0 / 8%);
+  --mat-line-strong: oklch(1 0 0 / 14%);
+  --mat-text: oklch(0.94 0.008 85);
+  --mat-muted: oklch(0.72 0.012 255);
+  --mat-gold: oklch(0.78 0.12 78);
+  --mat-gold-soft: oklch(0.78 0.12 78 / 9%);
+  --mat-radius: 14px;
+  --mat-shadow: 0 8px 24px -18px oklch(0 0 0 / 75%);
+}
+html body { background: var(--mat-bg) !important; color: var(--mat-text); }
+html body :is(.term, .kt-page-shell, .xray-shell) {
+  min-height: 100vh;
+  background: var(--mat-bg) !important;
+  color: var(--mat-text) !important;
+  font-family: var(--mat-font) !important;
+}
+html body :is(.term-nav, .perf-nav, .topbar, .xray-nav) {
+  background: oklch(0.18 0.012 255 / 96%) !important;
+  border-bottom: 1px solid var(--mat-line) !important;
+  box-shadow: none !important;
+}
+html body :is(.term-nav, .perf-nav, .topbar, .xray-nav) a {
+  text-decoration: none;
+  transition: color .15s ease, background .15s ease;
+}
+html body :is(.term-nav, .perf-nav, .topbar, .xray-nav) a:hover {
+  color: var(--mat-gold) !important;
+}
+html body :is(.wrap, .container, .xray-wrap) {
+  width: min(100% - 40px, 1240px) !important;
+  margin-inline: auto !important;
+}
+html body :is(.xray-head, .xray-section, .perf-header, .term-header) { margin-top: 24px; }
+html body :is(.xray-head h1, .perf-header h1, .term h1) {
+  color: var(--mat-text) !important;
+  letter-spacing: -.035em;
+  font-weight: 800;
+}
+html body :is(.xray-head p, .subtitle, .sub, .muted, .xray-sub) {
+  color: var(--mat-muted) !important;
+  line-height: 1.65;
+}
+html body :is(.xray-card, .xray-scan-card, .xray-event, .xray-status,
+  .panel, .stat-card, .stat-box, .sig-list, .detail, .ind, .chart-panel,
+  .pchip, .live-card, .type-card, .card) {
+  background: var(--mat-surface) !important;
+  border: 1px solid var(--mat-line) !important;
+  border-radius: var(--mat-radius) !important;
+  box-shadow: var(--mat-shadow) !important;
+}
+html body :is(.xray-card, .xray-scan-card, .xray-event, .panel, .stat-card, .stat-box, .detail, .ind, .chart-panel) {
+  padding: 18px !important;
+}
+html body :is(.xray-section h2, .sec-t, .card-h, .section-title) {
+  color: var(--mat-text) !important;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+html body :is(.xray-label, .stat-label, .ind-k, .radar-k, .lv-k) {
+  color: var(--mat-muted) !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .07em;
+}
+html body :is(.xray-value, .stat-val, .stat-value, .ind-v, .radar-v) {
+  color: var(--mat-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+}
+html body :is(input, select, textarea, button) { font: inherit; }
+html body :is(input, select, textarea) {
+  min-height: 40px;
+  border-radius: 9px !important;
+}
+html body :is(button, .btn, .nav-cta, .detail-btn) {
+  border-radius: 9px !important;
+  font-weight: 700;
+}
+html body :is(.xray-controls select, .xray-controls button) {
+  background: var(--mat-surface-2) !important;
+  border: 1px solid var(--mat-line-strong) !important;
+  color: var(--mat-text) !important;
+}
+html body :is(.xray-event-note, .xray-foot, .meta, .stat-sub) {
+  color: var(--mat-muted) !important;
+  line-height: 1.6;
+}
+html body :is(.xray-scan-ok, .xray-positive) { color: oklch(0.76 0.14 155) !important; }
+html body .xray-negative { color: oklch(0.72 0.16 25) !important; }
+html body :is(.xray-event, .xray-status) { background: var(--mat-surface-2) !important; }
+html body table { width: 100%; }
+html body th, html body td { padding: 11px 12px; }
+html body :focus-visible { outline: 2px solid var(--mat-gold) !important; outline-offset: 2px; }
+@media (max-width: 720px) {
+  html body :is(.wrap, .container, .xray-wrap) { width: min(100% - 24px, 1240px) !important; }
+  html body :is(.term-nav, .perf-nav, .topbar, .xray-nav) { gap: 10px; }
+  html body :is(.xray-head, .perf-header, .term-header) { align-items: flex-start; }
+  html body :is(.xray-grid, .xray-scan-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html body :is(.xray-card, .xray-scan-card, .panel, .stat-card, .stat-box, .detail, .ind) { padding: 14px !important; }
+  html body table { display: block; overflow-x: auto; white-space: nowrap; }
+}
+@media (max-width: 440px) {
+  html body :is(.xray-grid, .xray-scan-grid) { grid-template-columns: 1fr; }
+  html body :is(.wrap, .container, .xray-wrap) { width: min(100% - 20px, 1240px) !important; }
+}
