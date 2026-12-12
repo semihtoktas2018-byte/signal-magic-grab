@@ -87,7 +87,8 @@ export function BorsaTerminal() {
   const [section, setSection] = useState<Section>("overview");
   const [raw, setRaw] = useState(JSON.stringify(inputTemplate, null, 2));
   const [footnoteRaw, setFootnoteRaw] = useState(JSON.stringify(footnoteTemplate, null, 2));
-  const [result, setResult] = useState<ServerResult | null>(null);\n  const [analysedInput, setAnalysedInput] = useState<BistFinancialInput | null>(null);
+  const [result, setResult] = useState<ServerResult | null>(null);
+  const [analysedInput, setAnalysedInput] = useState<BistFinancialInput | null>(null);
   const [footnoteResult, setFootnoteResult] = useState<FootnoteAnalysis | null>(null);
   const [records, setRecords] = useState<CompanyRecord[]>([]);
   const [error, setError] = useState("");
