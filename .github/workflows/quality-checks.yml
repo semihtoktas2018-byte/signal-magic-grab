@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "fix/**"
+      - "feat/**"
       - "main"
   pull_request:
     branches:
@@ -26,5 +27,5 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Production build
         run: bun run build
-      - name: Deterministic financial analysis tests
-        run: bun test tests/bist-analysis.test.ts
+      - name: Deterministic financial analysis and import tests
+        run: bun test tests/bist-analysis.test.ts tests/bist-financial-csv.test.ts
