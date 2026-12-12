@@ -40,6 +40,40 @@ const inputTemplate: BistFinancialInput = {
   operatingCashFlowTtm: 0, capexTtm: 0, netDebt: 0, ebitdaTtm: 0, ebitTtm: 0, taxRatePct: 25,
 };
 
+type FormField = { key: keyof BistFinancialInput; label: string; placeholder?: string };
+
+const companyFields: FormField[] = [
+  { key: "ticker", label: "BIST kodu", placeholder: "THYAO" },
+  { key: "companyName", label: "Şirket unvanı", placeholder: "Türk Hava Yolları A.O." },
+  { key: "period", label: "Rapor dönemi", placeholder: "2026/09 TTM" },
+  { key: "source", label: "Kaynak rapor / KAP bağlantısı", placeholder: "Rapor URL'si veya belge adı" },
+  { key: "sourceDate", label: "Kaynak tarihi", placeholder: "YYYY-AA-GG" },
+];
+
+const financialFields: FormField[] = [
+  { key: "marketPrice", label: "Hisse fiyatı (TL)" },
+  { key: "marketCap", label: "Piyasa değeri (TL)" },
+  { key: "revenueTtm", label: "Ciro · son 4 çeyrek (TL)" },
+  { key: "revenuePreviousTtm", label: "Önceki 4 çeyrek ciro (TL)" },
+  { key: "netIncomeTtm", label: "Net kâr · son 4 çeyrek (TL)" },
+  { key: "netIncomePreviousTtm", label: "Önceki 4 çeyrek net kâr (TL)" },
+  { key: "equityCurrent", label: "Cari dönem özkaynak (TL)" },
+  { key: "equityPrevious", label: "Önceki dönem özkaynak (TL)" },
+  { key: "operatingCashFlowTtm", label: "Faaliyet nakit akışı TTM (TL)" },
+  { key: "capexTtm", label: "Yatırım harcaması / CAPEX (TL)" },
+  { key: "netDebt", label: "Net borç (TL)" },
+  { key: "ebitdaTtm", label: "FAVÖK TTM (TL)" },
+  { key: "ebitTtm", label: "Esas faaliyet kârı / EBIT (TL)" },
+  { key: "taxRatePct", label: "Vergi oranı (%)" },
+];
+
+const initialFormValues: Record<keyof BistFinancialInput, string> = {
+  ticker: "", companyName: "", period: "", source: "", sourceDate: "",
+  marketPrice: "", marketCap: "", revenueTtm: "", revenuePreviousTtm: "",
+  netIncomeTtm: "", netIncomePreviousTtm: "", equityCurrent: "", equityPrevious: "",
+  operatingCashFlowTtm: "", capexTtm: "", netDebt: "", ebitdaTtm: "", ebitTtm: "","taxRatePct": "25",
+};
+
 const footnoteTemplate: FootnoteReview = {
   reviewedCategories: [],
   findings: [],
@@ -79,6 +113,7 @@ function EmptyPanel({ title, text, icon: Icon }: { title: string; text: string; 
 export function BorsaTerminal() {
   const [section, setSection] = useState<Section>("overview");
   const [raw, setRaw] = useState(JSON.stringify(inputTemplate, null, 2));
+  const [formValues, setFormValues] = useState(initialFormValues);
   const [footnoteRaw, setFootnoteRaw] = useState(JSON.stringify(footnoteTemplate, null, 2));
   const [result, setResult] = useState<ServerResult | null>(null);
   const [analysedInput, setAnalysedInput] = useState<BistFinancialInput | null>(null);
@@ -112,6 +147,9 @@ export function BorsaTerminal() {
     try {
       const response = await runBistAnalysis({ data: { payload: parsed } });
       setResult(response as ServerResult);
+      setFormValues(Object.fromEntries(
+        Object.entries(parsed as BistFinancialInput).map(([key, value]) => [key, String(value)]),
+      ) as Record<keyof BistFinancialInput, string>);
       setAnalysedInput(parsed as BistFinancialInput);
       setFootnoteResult(null);
       setFootnoteError("");
@@ -119,6 +157,45 @@ export function BorsaTerminal() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sunucu analizi tamamlayamadı.");
     } finally { setBusy(false); }
+  };
+
+  const updateFormValue = (key: keyof BistFinancialInput, value: string) => {
+    setFormValues((current) => ({ ...current, [key]: value }));
+  };
+
+  const runFormAnalysis = async () => {
+    setError("");
+    const requiredText = companyFields.some((field) => !formValues[field.key].trim());
+    const missingNumbers = financialFields.some((field) => !formValues[field.key].trim());
+    if (requiredText || missingNumbers) {
+      setError("Şirket, dönem, kaynak, tarih ve tüm finansal alanları doldur. Veri yoksa sıfır yerine rapordaki gerçek değeri gir.");
+      return;
+    }
+    const numericKeys = new Set(financialFields.map((field) => field.key));
+    const payload = Object.fromEntries(
+      Object.entries(formValues).map(([key, value]) => [
+        key,
+        numericKeys.has(key as keyof BistFinancialInput) ? Number(value) : value.trim(),
+      ]),
+    );
+    if (!validateBistInput(payload)) {
+      setError("Sayısal alanlardan biri geçersiz. Tutarları aynı para birimi ve ölçekte gir; CAPEX negatif olamaz, vergi oranı %0-%100 olmalı.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await runBistAnalysis({ data: { payload } });
+      setRaw(JSON.stringify(payload, null, 2));
+      setResult(response as ServerResult);
+      setAnalysedInput(payload as BistFinancialInput);
+      setFootnoteResult(null);
+      setFootnoteError("");
+      setSection("overview");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Sunucu analizi tamamlayamadı.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const runFootnotes = async () => {
@@ -227,6 +304,13 @@ export function BorsaTerminal() {
         .bt-editor textarea{display:block;width:100%;min-height:260px;resize:vertical;border:1px solid var(--bt-line);border-radius:10px;background:#080e17;padding:12px;color:#c6d6ed;font:10px/1.65 "JetBrains Mono",monospace;outline:none}
         .bt-editor textarea:focus{border-color:rgba(232,189,104,.5)}
         .bt-editor-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+        .bt-form-block{margin:14px 0;padding:17px;border:1px solid var(--bt-line);border-radius:15px;background:rgba(7,12,20,.55)}
+        .bt-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+        .bt-form-grid.five{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .bt-field{display:grid;gap:6px;min-width:0;color:#9aaac0;font-size:10px;font-weight:700}
+        .bt-field input{width:100%;min-width:0;border:1px solid var(--bt-line);border-radius:9px;background:#080e17;padding:10px;color:#e3ecf9;font:11px "JetBrains Mono",monospace;outline:none}
+        .bt-field input:focus{border-color:rgba(232,189,104,.5)}
+        .bt-form-caption{margin:0 0 12px;color:var(--bt-muted);font-size:10px;line-height:1.7}
         .bt-error{margin-top:10px;padding:10px 12px;border:1px solid rgba(248,113,113,.22);border-radius:10px;background:rgba(248,113,113,.07);color:#ffb3b3;font-size:10px}
         .bt-company-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 19px;margin-bottom:14px}
         .bt-company-name{display:flex;align-items:center;gap:12px}.bt-company-symbol{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(232,189,104,.22);border-radius:13px;background:rgba(232,189,104,.09);color:var(--bt-gold);font-size:12px;font-weight:900}
@@ -244,8 +328,8 @@ export function BorsaTerminal() {
         .bt-footnote-item svg{flex:none;color:var(--bt-gold)}
         .bt-footer{display:flex;justify-content:space-between;gap:15px;margin-top:25px;padding-top:14px;border-top:1px solid var(--bt-line);color:#596b84;font-size:9px;line-height:1.7}
         @media(max-width:1100px){.bt-layout{grid-template-columns:210px minmax(0,1fr);padding:15px;gap:15px}.bt-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:760px){.bt-layout{display:block;padding:12px}.bt-sidebar{position:fixed;z-index:20;top:10px;left:10px;bottom:10px;width:min(280px,calc(100vw - 40px));height:auto;transform:translateX(-120%);transition:transform .25s ease;box-shadow:20px 0 50px rgba(0,0,0,.45)}.bt-sidebar.open{transform:translateX(0)}.bt-mobile-toggle{display:inline-flex}.bt-topbar{margin-bottom:21px}.bt-heading{align-items:flex-start;flex-direction:column}.bt-heading-action{width:100%}.bt-heading-action .bt-button{flex:1}.bt-two-col{grid-template-columns:1fr}.bt-company-banner{align-items:flex-start;flex-direction:column}.bt-footnote-list{grid-template-columns:1fr}.bt-footer{flex-direction:column}.bt-status{font-size:9px}.bt-top-chip{display:none}}
-        @media(max-width:420px){.bt-grid-4{grid-template-columns:1fr 1fr;gap:8px}.bt-metric{padding:12px}.bt-metric-value{font-size:17px}.bt-heading h1{font-size:28px}.bt-topbar{gap:7px}.bt-status{padding:7px 8px}.bt-panel{padding:13px}}
+        @media(max-width:760px){.bt-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bt-layout{display:block;padding:12px}.bt-sidebar{position:fixed;z-index:20;top:10px;left:10px;bottom:10px;width:min(280px,calc(100vw - 40px));height:auto;transform:translateX(-120%);transition:transform .25s ease;box-shadow:20px 0 50px rgba(0,0,0,.45)}.bt-sidebar.open{transform:translateX(0)}.bt-mobile-toggle{display:inline-flex}.bt-topbar{margin-bottom:21px}.bt-heading{align-items:flex-start;flex-direction:column}.bt-heading-action{width:100%}.bt-heading-action .bt-button{flex:1}.bt-two-col{grid-template-columns:1fr}.bt-company-banner{align-items:flex-start;flex-direction:column}.bt-footnote-list{grid-template-columns:1fr}.bt-footer{flex-direction:column}.bt-status{font-size:9px}.bt-top-chip{display:none}}
+        @media(max-width:420px){.bt-form-grid,.bt-form-grid.five{grid-template-columns:1fr}.bt-grid-4{grid-template-columns:1fr 1fr;gap:8px}.bt-metric{padding:12px}.bt-metric-value{font-size:17px}.bt-heading h1{font-size:28px}.bt-topbar{gap:7px}.bt-status{padding:7px 8px}.bt-panel{padding:13px}}
         @media(prefers-reduced-motion:reduce){.bterminal:before,.bterminal:after,.bt-sweep,.bt-chart-line,.bt-dot{animation:none!important}}
       `}</style>
       <div className="bt-grid"/><div className="bt-sweep"/>
@@ -287,7 +371,7 @@ export function BorsaTerminal() {
             </div>
             <div className="bt-heading-action">
               <button className="bt-button" onClick={openCompany}><Search size={14}/> Şirket analizi</button>
-              <button className="bt-button primary" onClick={() => { setSection("company"); document.getElementById("bt-data-editor")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><FileUp size={14}/> Veri yükle</button>
+              <button className="bt-button primary" onClick={() => { setSection("company"); document.getElementById("bt-financial-form")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><FileUp size={14}/> Veri girişi</button>
             </div>
           </section>
 
@@ -328,7 +412,7 @@ export function BorsaTerminal() {
             {result ? <div className="bt-card bt-company-banner">
               <div className="bt-company-name"><div className="bt-company-symbol">{result.ticker.slice(0,4)}</div><div><h2>{result.companyName} <span className="bt-muted">({result.ticker})</span></h2><p>{result.period} · {result.source} · {result.sourceDate}</p></div></div>
               <div className="bt-source"><BadgeCheck size={14}/> Sunucuda hesaplandı</div>
-            </div> : <div className="bt-card bt-panel" style={{marginBottom:14}}><div className="bt-panel-title"><h3>Şirket verisi bekleniyor</h3><span>Kaynak zorunlu</span></div><p className="bt-muted bt-small">Finansal raporundan verileri JSON şablonuna gir. Veriler sunucu tarafında doğrulanıp hesaplanır.</p></div>}
+            </div> : <div className="bt-card bt-panel" style={{marginBottom:14}}><div className="bt-panel-title"><h3>Şirket verisi bekleniyor</h3><span>Kaynak zorunlu</span></div><p className="bt-muted bt-small">Yukarıdaki finansal veri formunu doldur. İleri düzey kullanıcılar için JSON girişi de aşağıda bulunur.</p></div>}
             {result && <div className="bt-grid-4">{metrics.map((item) => <Metric key={item.label} {...item}/>)}</div>}
             {result && <div className="bt-two-col" style={{marginTop:14}}>
               <div className="bt-card bt-panel"><div className="bt-panel-title"><h3>Performans ve nakit akışı</h3><span>Hesaplanan metrikler</span></div><div className="bt-info-list">
@@ -345,6 +429,31 @@ export function BorsaTerminal() {
                 <div className="bt-muted bt-tiny" style={{marginTop:12}}>ROIC yaklaşık yöntemle hesaplanır. Enflasyon muhasebesi, tek seferlik kalemler ve konsolidasyon ayrıca incelenmelidir.</div>
               </div>
             </div>}
+            <section id="bt-financial-form" className="bt-form-block">
+              <div className="bt-panel-title"><h3>Şirket finansal verileri</h3><span>Kaynak gösterilmesi zorunlu</span></div>
+              <p className="bt-form-caption">Raporundaki tutarları gir. Bütün parasal değerler TL ve aynı ölçekle yazılmalı. TTM alanları son dört çeyreğin toplamını ifade eder. Veri uydurma veya tahmin girme.</p>
+              <form onSubmit={(event) => { event.preventDefault(); void runFormAnalysis(); }}>
+                <div className="bt-form-grid five">
+                  {companyFields.map((field) => <label className="bt-field" key={field.key}>
+                    {field.label}
+                    <input type="text" value={formValues[field.key]} placeholder={field.placeholder} onChange={(event) => updateFormValue(field.key, event.target.value)} />
+                  </label>)}
+                </div>
+                <div className="bt-section-head"><div><h2>Finansal tablo kalemleri</h2><p>Tutarlar TL · CAPEX pozitif nakit çıkışı olarak girilir.</p></div></div>
+                <div className="bt-form-grid">
+                  {financialFields.map((field) => <label className="bt-field" key={field.key}>
+                    {field.label}
+                    <input type="number" inputMode="decimal" step="any" value={formValues[field.key]} placeholder="0" onChange={(event) => updateFormValue(field.key, event.target.value)} />
+                  </label>)}
+                </div>
+                {error && <div className="bt-error" role="alert">{error}</div>}
+                <div className="bt-editor-actions">
+                  <button className="bt-button" type="button" onClick={() => setFormValues(initialFormValues)}>Formu temizle</button>
+                  <button className="bt-button primary" type="submit" disabled={busy}>{busy ? "Hesaplanıyor…" : "Finansal analizi çalıştır"} <ArrowUpRight size={13}/></button>
+                  {result && <button className="bt-button" type="button" onClick={saveForCompare}>Karşılaştırmaya ekle</button>}
+                </div>
+              </form>
+            </section>
             <details id="bt-data-editor" className="bt-editor" open={!result}>
               <summary><span style={{display:"flex",alignItems:"center",gap:9}}><FileUp size={15}/> Finansal veri girişi <span className="bt-muted bt-tiny">· gelişmiş alanlar</span></span><ChevronDown size={15}/></summary>
               <div className="bt-editor-body">
