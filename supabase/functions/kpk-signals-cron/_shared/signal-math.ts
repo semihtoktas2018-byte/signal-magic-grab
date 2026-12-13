@@ -899,6 +899,51 @@ export function assembleHistoricalReplayDataset(
 }
 
 
+export interface HistoricalReplayIndicators {
+  price: number;
+  prevPrice: number;
+  rsi: number | null;
+  prevRsi: number | null;
+  ema20: number;
+  ema50: number;
+  ema20Prev: number;
+  macdHist: number | null;
+  bbPct: number | null;
+  volumeRatio: number | null;
+}
+
+/**
+ * Recomputes the live engine's technical inputs from a validated, closed-candle
+ * replay window. This does not apply whale inputs or generate a trade signal.
+ */
+export function calculateHistoricalReplayIndicators(
+  candles: MarketKline[],
+  intervalMinutes = 15,
+): HistoricalReplayIndicators {
+  validateKlineSeries(candles, intervalMinutes);
+  if (candles.length < 50) {
+    throw new RangeError("Historical replay indicators require at least 50 closed candles.");
+  }
+  const closes = candles.map((candle) => candle.close);
+  const volumes = candles.map((candle) => candle.volume);
+  const ema20Series = calculateEma(closes, 20);
+  const ema50Series = calculateEma(closes, 50);
+  const rsiSeries = calculateRsi(closes, 14);
+  const latestIndex = candles.length - 1;
+  return {
+    price: closes[latestIndex],
+    prevPrice: closes[latestIndex - 1],
+    rsi: rsiSeries[latestIndex],
+    prevRsi: rsiSeries[latestIndex - 1],
+    ema20: ema20Series[latestIndex],
+    ema50: ema50Series[latestIndex],
+    ema20Prev: ema20Series[latestIndex - 1],
+    macdHist: calculateMacdHistogram(closes),
+    bbPct: calculateBollingerPct(closes, 20, 2),
+    volumeRatio: calculateRelativeVolumeRatio(volumes, 20),
+  };
+}
+
 export function validateKlineSeries(candles: MarketKline[], intervalMinutes = 15): void {
   if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0) {
     throw new RangeError("Kline interval must be a positive integer.");
