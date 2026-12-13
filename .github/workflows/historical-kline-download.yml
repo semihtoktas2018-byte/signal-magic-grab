@@ -32,7 +32,7 @@ jobs:
           deno-version: v2.x
 
       - name: Download and validate Bybit Spot 15m history
-        run: deno run --allow-net=api.bybit.com --allow-write=artifacts scripts/download-historical-klines.ts "$DAYS"
+        run: deno run --allow-net=api.bybit.tr --allow-write=artifacts scripts/download-historical-klines.ts "$DAYS"
 
       - name: Upload historical dataset
         uses: actions/upload-artifact@v4
