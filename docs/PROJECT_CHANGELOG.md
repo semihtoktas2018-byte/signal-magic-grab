@@ -149,3 +149,24 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk/etki:** Salt okunur. Kod, main, production, Vercel env/deployment, Supabase, secrets, cron veya veri değiştirilmedi.
 - **Durum:** Preview HTTP/asset katmanı olumlu; gerçek tarayıcı ve canlı veri kabul testi hâlâ açık. Backtest ve immutable snapshot ihtiyacı devam ediyor.
 - **Sonraki adım:** Tarayıcı/oturum testini destekleyen erişim sağlanınca client runtime ve Supabase auth/data sorgularını doğrula. Ardından Bybit arşivini kullanarak tarihsel replay'in hangi özellikleri gerçek tarihsel veriden üretilebileceğini belirle; geçmiş whale/funding/sentiment verisi olmayan dönemlerde bu faktörleri varmış gibi varsayma. Gerekirse feature snapshot migration/cron kodunu ayrı PR'da hazırla; canlı migration/cron rollout açık onay gerektirir.
+
+## Kayıt 0008 — Kullanıcının SİNYALCİ-AI örnek ekranlarından KELTOŞ ürün gereksinimleri
+
+- **Tarih/saat:** 2026-12-13 (Türkiye saati); görsellerin paylaşım dakikası araç kaydında bulunmadığından saat uydurulmadı.
+- **İşlem türü:** ürün kararı / UX gereksinimi kaydı
+- **Kaynak:** Kullanıcının bu sohbette yüklediği üç SİNYALCİ-AI ekran görüntüsü ve açık talimatı.
+- **Önceki durum:** KELTOŞ için kripto + BIST birleşik piyasa ekranı, sinyal/performans/risk motoru ve bildirim hedefleri tanımlıydı. Anlık sinyalin kullanıcıya nasıl sunulacağına dair bu görsellerdeki etkileşim akışı henüz kalıcı gereksinim olarak yazılmamıştı.
+- **Görsellerden çıkarılan gereksinimler:**
+  1. Ana sayfada canlı piyasa fiyatları tablosu: enstrüman, alış, satış, son sinyal/yön.
+  2. Sinyal yakalandığında gecikmeyi azaltan anlık bildirim; yalnızca sayfa içi toast değil, uygun izin ve kanal varsa uygulama dışı bildirim (Web Push/e-posta/Telegram seçenekleri teknik ve maliyet açısından ayrıca doğrulanacak).
+  3. Bildirimden sinyal detayına geçiş: varlık, piyasa, yön, üretim zamanı, fiyat, veri tazeliği, sinyal gerekçeleri, risk seviyesi, geçersizleşme koşulu ve varsa hedef/stop.
+  4. Üyelik ve yetkilendirme: canlı sinyal özetleri ile detay/özellik erişimini hesap ve abonelik yetkisine göre yönetme. Önce güvenli auth/erişim doğrulanmalı; ödeme sistemi varmış gibi gösterilmemeli.
+  5. Kontrol paneli, canlı sinyaller, performans, haberler ve abonelik alanları arasında açık gezinme.
+  6. Mobil ve masaüstünde okunabilir, müdahalesiz, güncel veri durumunu belirten arayüz.
+- **KELTOŞ'a özgü güvenilirlik farkı:** Örnek ekrandaki %92 başarı ve 1.770.329 fırsat yakalandı gibi sayaçlar doğrulanmış veri/hesaplama olmadan kopyalanmayacak. KELTOŞ'ta hit rate, net getiri, fırsat sayısı ve başarı iddiaları yalnızca tanımlı örneklem, zaman aralığı, maliyet varsayımları ve denetlenebilir kayıtlarla gösterilecek.
+- **Sinyal teslimat kabul ölçütleri (planlanan, henüz uygulanmış değil):** Sinyal veritabanına tekil/idempotent kayıt; aynı sinyal için tekrar bildirim önleme; oluşma zamanı ve teslim zamanı kaydı; retry/backoff ve hata günlüğü; kullanıcı tercihleri/izinleri; veri eskimişse canlı etiketi vermeme; bildirim bağlantısının doğru detay sayfasını açması. Gecikme hedefi mevcut cron/scheduler ve sağlayıcı sınırları incelendikten sonra ölçülebilir şekilde belirlenecek; şu aşamada saniye garantisi verilmez.
+- **Gerekçe/fayda:** Kullanıcının hedeflediği ürün deneyimini kalıcı hale getirmek; gerçek zamanlı erken uyarı ve denetlenebilir performansı tasarımın merkezine koymak.
+- **Test/kanıt:** Üç ekran görüntüsü görsel olarak incelendi. Bu kayıt bir ürün gereksinimi/kararıdır; kod, bildirim, auth, push veya UI değişikliği yapılmadı ve test edilmedi.
+- **Risk/etki:** Salt okunur ürün analizi. main, production, Vercel, Supabase, env, cron, secret ve ücretli servis değişmedi.
+- **Durum:** Gereksinimler kaydedildi; uygulanma aşamasında değil.
+- **Sonraki adım:** Önce mevcut KELTOŞ sinyal üretim ve teslimat zincirini (cron -> kayıt/dedup -> notification adapter -> kullanıcı/kanal -> detay sayfası) kod üzerinden denetle. Eksik parçaları küçük, izole PR'lara böl; ücretli servis ve production/DB/cron rollout için açık onay al. Öncelik mevcut Preview runtime kabul testi ve kripto doğrulamasını atlamamak.
