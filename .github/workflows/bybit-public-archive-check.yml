@@ -1,0 +1,24 @@
+name: Bybit Public Archive Access Check
+
+on:
+  push:
+    branches:
+      - test/bybit-public-archive-access
+    paths:
+      - ".github/workflows/bybit-public-archive-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public Bybit spot archive
+        run: |
+          set -euo pipefail
+          url="https://public.bybit.com/spot/BTCUSDT/BTCUSDT_2026-12-12.csv.gz"
+          curl --fail --location --silent --show-error --range 0-1023 "$url" -o /tmp/bybit-archive-sample.gz
+          test -s /tmp/bybit-archive-sample.gz
+          echo "Public archive reachable; downloaded sample bytes: $(wc -c < /tmp/bybit-archive-sample.gz)"
