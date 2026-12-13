@@ -59,3 +59,18 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk / etki:**
 - **Durum:**
 - **Sonraki adım:**
+
+## Kayıt 0002 — İlk teknik durum tespiti (salt okunur)
+
+- **Tarih/saat:** 2026-12-13 15:39–15:41 +03:00
+- **İşlem türü:** GitHub/uygulama kodu incelemesi
+- **Repo / branch:** `semihtoktas2018-byte/signal-magic-grab`; inceleme `main` üzerinden, kayıt branch'i `docs/keltos-project-audit-log`.
+- **PR durumu:** #82, #83 ve #84 yeniden sorgulandı. Üçü de açık, merge edilmemiş; head SHA'ları sırasıyla `6dcf3d727b906e241b7051582aeecee5fc8ad89f`, `896780529271c4776dea5b5f34dc00fc97425e16`, `61df50e1f6fab4486b1d138d09085d71b6f07a4f`.
+- **İncelenen dosyalar:** `src/integrations/supabase/client.ts`, `client.server.ts`, `auth-middleware.ts`, `src/lib/config.server.ts`, `vite.config.ts`.
+- **Doğrulanan kod davranışı:** Tarayıcı Supabase client URL için `import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL` kullanıyor; publishable key için `VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY`. Server client ve auth middleware yalnızca `process.env.SUPABASE_URL` ile `SUPABASE_PUBLISHABLE_KEY` okuyor.
+- **Önemli ayrım:** `VITE_KELTOS_DATA_SUPABASE_URL` bu incelenen genel Supabase client dosyasında kullanılmıyor. Bunun başka client/adapter içinde kullanılıp kullanılmadığı henüz tüm repo çapında doğrulanmadı. Bu nedenle yalnızca bu isimden hareketle env ayarı değiştirmek doğru değil.
+- **Teşhis durumu:** Kodda URL formatı doğrulaması yok; değişken mevcut fakat geçersiz URL string'i ise Supabase SDK `Invalid supabaseUrl` hatası verebilir. Gerçek Vercel env değerleri gizli tutulmalı; bu oturumda hiçbir env değeri okunmadı veya değiştirilmedi.
+- **Test:** Bu aşamada kod okuması yapıldı; build, browser, auth ve network testi çalıştırılmadı.
+- **Risk/etki:** Salt okunur inceleme. `main`, production, Vercel, Supabase, secrets, env ve cron değişmedi.
+- **Sonuç:** Kök neden henüz kanıtlanmadı. Bir sonraki inceleme, bu değişkenlerin build-time/runtime erişim biçimini, diğer Supabase client kurulumlarını ve Preview env target/branch kapsamını secret değerlerini açığa çıkarmadan doğrulamak.
+- **Sonraki adım:** Repo genelinde Supabase URL client kullanımını ve env örneklerini tarayıp hatalı değerin hangi client'ta tüketildiğini izole et.
