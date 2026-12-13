@@ -229,3 +229,12 @@ Her kayıt aşağıdaki alanları içerir:
 - **Test:** migration henüz izole DB'de uygulanmadı; SQL syntax, view read, anon/authenticated direct table denial ve service_role cron erişimi çalıştırılarak test edilmedi. PR açılmış olması test/uygulama başarısı değildir.
 - **Risk/etki:** yalnızca GitHub branch ve PR değişti. Canlı Supabase migration, DB grants/policy, cron, Edge Function, secrets, env, Vercel veya production değiştirilmedi.
 - **Sonraki adım:** PR #86 mergeability ve CI durumunu kontrol et; migration'ı production dışı test DB'sinde uygulayıp şu kabul kriterlerini doğrula: anon/authenticated `kpk_signals` SELECT reddedilir; anon/authenticated `public_signal_feed` SELECT başarılı; service_role cron read/write başarılı. Production uygulama için ayrıca Semih'in açık onayı gerekir.
+## Kayıt 0013 — Vercel Supabase URL eşlemesi ve PR #86 CI durumu
+
+- **Tarih:** 2026-12-13 (Europe/Istanbul); araç yanıtında dakika düzeyinde güvenilir yerel zaman damgası yok.
+- **Vercel projesi:** `keltos-borsa-analytics` (`prj_7Dw1qo32gDfJ8yvTVmZgoidSCWtk`).
+- **URL değişkeni doğrulaması:** Vercel'den değerleri yalnızca okuma yoluyla aldım; `SUPABASE_URL`, `VITE_SUPABASE_URL` ve `VITE_KELTOS_DATA_SUPABASE_URL` üçü de `https://gmwlkkebwpenocatlmty.supabase.co` adresine işaret ediyor. Supabase `keltos` projesinin yönetim API'sinden alınan URL de aynı. Bu üç URL değişkeni için proje eşleşmesi doğrulandı; publishable key içerikleri okunmadı/açığa çıkarılmadı.
+- **Env kapsamı:** Preview branch override'ları `feat/unified-market-navigation` branch'ine ait; PR #86 branch'i için ayrıca override tanımlanmadı. URL değişkenleri global target kapsamındadır. Bu yüzden PR #86 Preview build'inin env ile çalışması CI ve runtime testinden sonra ayrıca doğrulanmalı.
+- **PR #86:** Vercel CI status `pending` olarak gözlendi. Henüz başarılı build veya migration testi yok.
+- **Diğer açık PR'lar tekrar kontrol edildi:** #82, #83, #84 ve #85 hâlâ open, unmerged; base `main`. PR #85 log branch'inin head commit'i bu kayıtların işlendiği güncel commit'tir.
+- **Risk/etki:** Yalnızca Vercel env değerleri, Supabase proje URL'si, GitHub PR ve CI metadata okundu. Env değerleri değiştirilmedi; secrets/decrypted key okunmadı; DB/production/main değiştirilmedi.
