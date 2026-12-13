@@ -74,3 +74,16 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk/etki:** Salt okunur inceleme. `main`, production, Vercel, Supabase, secrets, env ve cron değişmedi.
 - **Sonuç:** Kök neden henüz kanıtlanmadı. Bir sonraki inceleme, bu değişkenlerin build-time/runtime erişim biçimini, diğer Supabase client kurulumlarını ve Preview env target/branch kapsamını secret değerlerini açığa çıkarmadan doğrulamak.
 - **Sonraki adım:** Repo genelinde Supabase URL client kullanımını ve env örneklerini tarayıp hatalı değerin hangi client'ta tüketildiğini izole et.
+
+## Kayıt 0003 — İkinci Supabase client ayrımı bulundu
+
+- **Tarih/saat:** 2026-12-13 15:42 +03:00
+- **İşlem türü:** salt okunur kod incelemesi
+- **Repo / branch:** `signal-magic-grab`; inceleme `main`, kayıt `docs/keltos-project-audit-log`.
+- **İncelenen dosya:** `src/lib/data-client.ts`; ayrıca `.env.example` (yalnızca örnek şablon).
+- **Doğrulanan bulgu:** Uygulamada iki ayrı public Supabase client var. Ana auth client `VITE_SUPABASE_URL` ve `VITE_SUPABASE_PUBLISHABLE_KEY` okuyor. Ayrı data client `VITE_KELTOS_DATA_SUPABASE_URL` ve `VITE_KELTOS_DATA_SUPABASE_KEY` okuyor.
+- **Teşhis etkisi:** `Invalid supabaseUrl` hatası bu iki istemciden herhangi biri oluşturulurken tetiklenebilir. Önceki env müdahalesinin yalnızca publishable key değişkenlerine mi yoksa URL değişkenlerine de mi uygulandığı doğrulanmadan sorunun çözüldüğü söylenemez. `.env.example` içindeki çift tırnaklar dotenv örnek sözdizimidir; Vercel env arayüzündeki gerçek değerlerin başında/sonunda literal tırnak olup olmadığı ayrı konudur.
+- **Test:** Yalnızca statik kaynak kodu incelemesi ve GitHub code search. Build, tarayıcı, auth ve veri isteği testi çalıştırılmadı.
+- **Risk/etki:** Salt okunur. Gerçek env değerleri okunmadı, secret'lar açığa çıkarılmadı; Vercel/Supabase/main değişmedi.
+- **Sonuç:** İki ayrı URL değişkeni ve iki farklı Supabase client kesinleşti. Hangi client'ın kullanıcıdaki stack trace'i ürettiği henüz kesin değil.
+- **Sonraki adım:** Route bağımlılıklarını ve Vercel Preview env değişkenlerinin isim/target/branch metadata'sını gizli değerleri göstermeden kontrol et; ardından hatanın hangi client'tan geldiğini doğrula.
