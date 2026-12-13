@@ -351,6 +351,9 @@ export function BorsaTerminal() {
         .bt-brand strong{display:block;font-size:14px;letter-spacing:.12em}.bt-brand span{display:block;margin-top:3px;color:var(--bt-muted);font-size:10px;letter-spacing:.16em}
         .bt-nav-label{margin:24px 10px 10px;color:#5f718a;font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
         .bt-nav{display:grid;gap:5px}
+        .bt-nav a{display:flex;align-items:center;gap:12px;width:100%;padding:12px 11px;border:1px solid transparent;border-radius:12px;background:transparent;color:#93a2b7;text-align:left;text-decoration:none;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+        .bt-nav a:hover{background:rgba(255,255,255,.035);color:#edf3ff}
+        .bt-nav a.active{border-color:rgba(120,174,251,.22);background:linear-gradient(100deg,rgba(120,174,251,.13),rgba(120,174,251,.035));color:#b9d5ff}
         .bt-nav button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 11px;border:1px solid transparent;border-radius:12px;background:transparent;color:#93a2b7;text-align:left;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
         .bt-nav button:hover{background:rgba(255,255,255,.035);color:#edf3ff}
         .bt-nav button.active{border-color:rgba(232,189,104,.2);background:linear-gradient(100deg,rgba(232,189,104,.13),rgba(232,189,104,.035));color:#f1d59d}
@@ -439,7 +442,17 @@ export function BorsaTerminal() {
             <div className="bt-brand-mark"><Landmark size={20}/></div>
             <div><strong>KELTOŞ</strong><span>MARKET INTELLIGENCE</span></div>
           </div>
-          <div className="bt-nav-label">Araştırma terminali</div>
+          <div className="bt-nav-label">Piyasa modülleri</div>
+          <nav className="bt-nav">
+            <a href="/" >Genel kontrol merkezi</a>
+            <a href="/signals">Kripto · Sinyal terminali</a>
+            <a href="/performance">Kripto · Performans</a>
+            <a href="/whale">Kripto · Whale Radar</a>
+            <a href="/radar">Kripto · Piyasa röntgeni</a>
+            <a href="/exchange">Kripto · Borsa karşılaştırma</a>
+            <a href="/borsa" className="active" aria-current="page">BIST · Hisse analizi</a>
+          </nav>
+          <div className="bt-nav-label">BIST araştırma araçları</div>
           <nav className="bt-nav">
             {nav.map((item) => {
               const Icon = item.icon;
