@@ -339,3 +339,15 @@ Her kayıt aşağıdaki alanları içerir:
 - **Test sınırı:** Tarayıcı görsel/işlev testi yapılmadı. CI build bekleniyor.
 - **Güvenlik:** PR #90 açık ve merge edilmedi. Main, production, Vercel deployment/env, Supabase DB/schema/data, cron, secrets ve ücretli servislerde değişiklik yok.
 - **Sonraki adım:** PR #90 build sonucunu tekrar kontrol et; başarılıysa PR #89 bağımlılığıyla birlikte diff'i incele. #89 ve #90 için merge/deploy öncesi kullanıcı onayı al.
+
+
+## Kayıt 0021 — PR #90 build doğrulandı; SELL performans test sözleşmesi incelendi
+
+- **Tarih/saat:** 2026-12-13T16:56:32+03:00 (Europe/Istanbul).
+- **PR #90:** `fix/spot-sell-neutral-live-display`, head `282614765c9044852ff07999c5eb4ca92ee9e47b`; PR açık ve merge edilmedi.
+- **CI sonucu:** Build Check run `49118100088`, job `build`; tüm adımlar tamamlandı. Production build, deterministik finansal analiz/import testleri, Deno kurulumu ve historical kline loader testleri başarılı. Bu, PR branch'inin CI/build doğrulamasıdır; tarayıcıda görsel/işlev testi veya canlı veri testi değildir.
+- **SELL semantiği için test dosyası:** `supabase/functions/kpk-signals-cron/signal-math.test.ts` incelendi. Mevcut testler SELL hedefini girişin %2,5 altında, stop'u %2 üstünde doğruluyor; SELL mum testleri de düşüş yönlü TP ve yükseliş yönlü SL davranışını doğruluyor. Performans testi BUY ve SELL sonuçlarını aynı TP/SL yüzdeleriyle brüt teorik EV'ye dahil ediyor. Dolayısıyla short-benzeri SELL yaklaşımı yalnızca üretim kodunda değil, otomatik test sözleşmesinde de yerleşik.
+- **Karar sınırı:** Testlerin yeşil olması, bu ürün semantiğinin kullanıcı hedefi açısından doğru olduğunu kanıtlamaz. Spot SELL'in çıkış/kaçınma uyarısı mı yoksa bearish paper-trade simülasyonu mu olduğu belirlenmeden resolver, geçmiş kayıtlar veya performans metrikleri değiştirilmedi.
+- **Değişiklik/etki:** Bu kayıt oturumunda yalnızca GitHub kaynak ve CI verileri okundu; uygulama kodu, migration, main, production, Supabase, Vercel, cron, secrets veya kullanıcı verisi değiştirilmedi.
+- **Durum:** PR #90 CI başarılı; PR #89 bağımlılığı sürüyor. PR #90 için merge/deploy yapılmadı. SELL tarihsel performans semantiği ürün kararı bekliyor.
+- **Sonraki adım:** PR #89/#90 diff ve bağımlılık durumunu güncel kontrol et; ardından KELTOŞ ana rehberindeki SELL tanımını doğrula. Rehberde açık karar yoksa kullanıcıdan tek bir ürün semantiği kararı al; ondan önce tarihsel hesaplamaya dokunma.
