@@ -254,3 +254,13 @@ Her kayıt aşağıdaki alanları içerir:
 - **Test:** kaynak kodda değişiklik yapıldı ve tekrar okundu; otomatik test/build veya gerçek Bybit ingest testi bu kayıtta henüz çalıştırılmadı. PR açılması doğrulama yerine geçmez.
 - **Risk/etki:** yalnızca GitHub branch/PR değişti. Canlı DB, Edge Function deployment, cron, secrets, Vercel env, main veya production değiştirilmedi.
 - **Sonraki adım:** PR #87 CI ve mergeability kontrolü; sonra unit test ekle/çalıştır ve örnek Bybit response fixture'larıyla bütün eşik üstü işlemlerin yazıldığını, duplicate'lerin engellendiğini, hatalı kayıtların reddedildiğini doğrula. Dashboard kategori, piyasa, işlem sayısı ve coverage diagnostics görünümünü ayrı UI PR'ında ele al.
+## Kayıt 0015 — Balina işlem ayrıştırıcısı için birim testleri ve CI doğrulaması
+
+- **Tarih:** 2026-12-13 (Europe/Istanbul); bu işlem için güvenilir dakika düzeyinde yerel zaman damgası alınmadı.
+- **PR:** #87, branch `feat/whale-trade-archive`; head commit bu kayıtta `556bef3b65380f606ff099145dcf6369a45edf3c`.
+- **İlk CI sonucu:** PR'ın ilk head commit'i `be156f77c8665635cdf1c13f14048802b0864ef0` için Edge Function Check, Signal math verification ve Build Check başarılıydı. Edge Function Check job'unda `deno check supabase/functions/kpk-signals-cron/index.ts` adımı başarılı tamamlandı. Vercel status success olarak raporlandı.
+- **Ek test edilebilirlik değişikliği:** `_shared/whale-trades.ts` içine saf trade parser/validator çıkarıldı; cron bu fonksiyonu kullanıyor. `signal-math.test.ts` içine eşik dahil tüm uygun işlemlerin tutulması, hatalı fiyat/miktar/zaman/side/execId reddi, en büyük işlem ve tekrar eden trade ID davranışına yönelik testler eklendi.
+- **Güncel CI:** test ekleyen son commit için Build Check run #592 başlatıldı ve kontrol sırasında `in_progress` durumundaydı. Yeni parser testleri için başarılı Deno test sonucu henüz alınmadı; PR ilk CI yeşil sonucunu son test değişiklikleriyle karıştırma.
+- **PR durumu:** #87 açık, merge edilmedi. GitHub ilk PR oluşturma yanıtında `mergeable=false` verdi; henüz nedenini kesinleştiren güncel mergeability sonucu alınmadı. PR'da review thread/review kaydı yok.
+- **Güvenlik sınırı:** hiçbir canlı Supabase veritabanı, Edge Function deployment, cron, Vercel env, secret, main veya production değişmedi.
+- **Sonraki adım:** son commit için Build Check ve PR event kontrollerini bekle; Deno testleri geçmezse düzelt. Ardından Bybit bounded-window coverage sınırlamalarını koruyarak Whale Radar UI'ında Spot/Linear ayrımı, zaman/coin filtreleri ve scan coverage durumunu ele al. Gerçek API ingestion doğrulaması için deploy/cron değişikliği ayrıca onay gerektirir.
