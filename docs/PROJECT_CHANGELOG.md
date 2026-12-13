@@ -306,3 +306,19 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk/etki:** Salt okunur inceleme. Hiçbir PR merge edilmedi; main, production, Vercel env/deployment, Supabase DB/schema/data, Edge Function, cron veya secret değiştirilmedi.
 - **Durum:** PR #87/#88/#89 CI yeşil ve review için hazır; PR #89 için ek semantik düzeltme ihtiyacı bulundu. Canlı sistemde hiçbir değişiklik yok.
 - **Sonraki adım:** Sinyal üretim ve `public_signal_feed` view şemasını karşılaştırarak market type bilgisinin kaynağını doğrula; ardından SELL kartı için güvenli gösterim değişikliğini ayrı branch/PR olarak hazırla. PR merge/deploy öncesi kullanıcı onayı al.
+
+
+## Kayıt 0019 — SELL sinyalinin üretim kaynağı ve performans semantiği incelendi
+
+- **Tarih/saat:** 2026-12-13T16:49:23+03:00 (aynı inceleme oturumu; dakika düzeyinde ayrı zaman kaydı alınmadı).
+- **İşlem türü:** salt okunur Edge Function ve ortak sinyal matematiği incelemesi.
+- **Dosyalar:** `supabase/functions/kpk-signals-cron/index.ts`, `supabase/functions/kpk-signals-cron/_shared/signal-math.ts`, `supabase/migrations/20261206170000_public_signal_feed.sql`.
+- **Doğrulanan üretim kaynağı:** `fetchKlines(symbol)` Bybit V5 `category=spot`, 15 dakikalık mum uç noktasını kullanıyor. Cron her coin için bu Spot mumlarıyla `analyzeCoin` çağırıyor. Linear perpetual işlemleri ayrı whale diagnostics/whale_events akışında tutuluyor ve kaynak yorumunda Spot sinyal puanlamasını etkilemediği açıkça yazıyor.
+- **Doğrulanan sonuçlandırma semantiği:** `resolveTPSLWithKlines` aynı Bybit Spot mum geçmişini alıp `resolveSignalFromCandles(signal,...)` çağırıyor. `signal-math.ts` içindeki `getTradeLevels` SELL için hedefi girişin altında, stop'u üstünde kuruyor; `evaluateCandleOutcome` SELL için low <= target ve high >= stop kontrolleri yapıyor. Böylece SELL, performans motorunda düşüş yönlü/short-benzeri teorik işlem olarak ölçülüyor. `calculatePerformanceSummary` de BUY ve SELL'i bu sonuç etiketleri üzerinden ayrı grupluyor.
+- **Veri sözleşmesi açığı:** `public_signal_feed` view allowlist'i `coin, signal, score, quality, price, result, created_at, closed_at, entry_snapshot, score_band, components` alanlarını veriyor; market type yok. Ana sayfanın `MergedSignal` modeli ve select listesinde de market type yok. Mevcut üretim akışı Spot olsa da public view üzerinden ürünün gelecekteki piyasa türü ayrımını gösterecek alan taşınmıyor.
+- **Yorum / belirsizlik:** Bu bulgu otomatik olarak hesaplama hatası demek değildir: motor SELL'i Spot fiyat serisi üzerinde bearish paper-trade tahmini olarak modellemiş olabilir. Ancak kullanıcıya gösterilen metin ve ürün vaadi SELL'i Spot çıkış/kaçınma sinyali olarak tanımlıyorsa, short-benzeri TP/SL ve getiri bu anlamla çelişir. Mevcut kod tek başına hangi ürün semantiğinin kullanıcı tarafından onaylandığını kanıtlamaz. Bu nedenle bu oturumda sinyal math, resolver, performans veya UI hesaplaması değiştirilmedi.
+- **Gerekli karar öncesi çalışma:** Kayıtlı sinyallerin gerçek strateji tanımını ve mevcut performans raporlarının BUY/SELL hesaplama varsayımını ürün rehberiyle karşılaştır. İki seçenek açıkça ayrıştırılmalı: (a) bearish paper-trade/short simülasyonu; veya (b) spot SELL/çıkış-önleme sinyali ve yalnızca fiyat değişimi/kaçınılan düşüş metriği. Karar olmadan geçmiş performans rakamlarını yeniden etiketleme.
+- **Test/kanıt:** Kaynak kodu okundu; bu oturumda Deno testleri tekrar çalıştırılmadı, build veya canlı DB sorgusu yapılmadı.
+- **Risk/etki:** Salt okunur. Kod, migration, main, production, Supabase, Vercel, cron, secrets ve veri değişmedi.
+- **Durum:** SELL semantiğinin UI ile performans motoru arasında açıkça belgelenmesi gerektiği doğrulandı; davranışın yanlış olduğu kesin hükme bağlanmadı.
+- **Sonraki adım:** Ürün semantiğini mevcut KELTOŞ ana rehberindeki kararlarla karşılaştır; sonra kullanıcıya onaylatılacak tek bir tutarlı SELL davranışı öner ve gerekiyorsa ayrı PR hazırla.
