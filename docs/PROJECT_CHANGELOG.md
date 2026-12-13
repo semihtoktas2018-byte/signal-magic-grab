@@ -351,3 +351,17 @@ Her kayıt aşağıdaki alanları içerir:
 - **Değişiklik/etki:** Bu kayıt oturumunda yalnızca GitHub kaynak ve CI verileri okundu; uygulama kodu, migration, main, production, Supabase, Vercel, cron, secrets veya kullanıcı verisi değiştirilmedi.
 - **Durum:** PR #90 CI başarılı; PR #89 bağımlılığı sürüyor. PR #90 için merge/deploy yapılmadı. SELL tarihsel performans semantiği ürün kararı bekliyor.
 - **Sonraki adım:** PR #89/#90 diff ve bağımlılık durumunu güncel kontrol et; ardından KELTOŞ ana rehberindeki SELL tanımını doğrula. Rehberde açık karar yoksa kullanıcıdan tek bir ürün semantiği kararı al; ondan önce tarihsel hesaplamaya dokunma.
+
+
+## Kayıt 0022 — Ana rehber ve white-label devir dosyasıyla SELL kapsamı karşılaştırıldı
+
+- **Tarih/saat:** 2026-12-13T17:02:00+03:00 (Europe/Istanbul; oturum kontrol zamanı).
+- **Kaynaklar:** Library `MASTER_PROJECT_GUIDE.md`; `KELTOS_WhiteLabel_Urun_ve_Devir_Dosyasi.pdf` (özellikle sayfa 1–3); GitHub PR #89 ve #90 güncel metadata/diff/comment.
+- **Ana rehberdeki ürün hedefi:** BUY ve SELL yönlerini değerlendirmek; olası düşüşleri gerçekleşmeden önce tespit etmeye çalışmak; erken uyarı, risk/karar desteği. Ancak ana rehber SELL'in pozisyon kapatma/kaçınma sinyali mi yoksa short paper-trade mi olduğunu açıkça tanımlamıyor.
+- **White-label devir dosyası:** Ürün BUY/SELL/WAIT sinyalleri, giriş fiyatı, skor, hedef/stop ve teorik TP/SL sonuç geçmişi olarak tanımlanıyor. Performansın teorik TP/SL kurallarına dayandığı ve komisyon, spread, kayma, fonlama ve gerçek emir gerçekleşmesini hesaba katmadığı açıkça yazıyor. Bu tanım mevcut short-benzeri SELL TP/SL testleriyle uyumlu; fakat tek başına SELL'in gerçek short işlem önerisi olduğunu kanıtlamıyor.
+- **Sonuç:** İki doküman birlikte okunduğunda SELL'in düşüş/risk uyarısı olduğu açık; fakat tarihsel performans motorunda düşüş yönlü teorik TP/SL olarak modellenmesi de mevcut devir dokümanıyla çelişmiyor. Bu nedenle performans resolver'ını değiştirmek için yeterli dayanak yok. PR #90 yalnızca ana sayfadaki SELL kartının short P&L/TP/SL gibi sunulmasını önlüyor; tarihsel teorik performansı değiştirmiyor.
+- **PR durumu:** #89 ve #90 açık, merge edilmemiş; #90 base'i #89 branch'i. Her ikisi de mergeable=true olarak döndü. PR #90 CI Build Check başarılı (run `49118100088`).
+- **Vercel kontrolü:** PR #89 ve #90 yorumlarında Vercel botu Preview deployment'ın `api-deployments-free-per-day` nedeniyle başarısız olduğunu bildirmiş: günlük 100'den fazla deployment, “try again in 24 hours”. Bu bir Preview deployment kısıtıdır; GitHub CI build başarısını geçersiz kılmaz. Ücretli plana geçiş veya ücretli işlem yapılmadı.
+- **Değişiklik/etki:** Salt okunur kaynak/doküman incelemesi ve changelog güncellemesi. Uygulama kodu, main, production, Supabase, Vercel env, cron, secrets veya kullanıcı verisi değiştirilmedi.
+- **Durum:** SELL semantiğinin ürün düzeyinde eksik tanımı tespit edildi; teorik performans modeli dokümante edilen kapsamla uyumlu görünüyor. PR #89/#90 için Vercel Preview doğrulaması kota nedeniyle bekliyor. Merge/deploy yok.
+- **Sonraki adım:** Vercel'in ücretsiz deployment kotası yeniden açılınca Preview'ı tekrar dene; ücretli yükseltme önermeden önce mevcut ücretsiz limit penceresini bekle. PR #89 ve #90'ı kullanıcı onayı olmadan birleştirme.
