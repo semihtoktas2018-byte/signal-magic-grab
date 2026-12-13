@@ -29,3 +29,11 @@ jobs:
         run: bun run build
       - name: Deterministic financial analysis and import tests
         run: bun test tests/bist-analysis.test.ts tests/bist-financial-csv.test.ts
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Historical kline loader tests
+        run: deno test supabase/functions/kpk-signals-cron/historical-kline-loader.test.ts
+      - name: Check historical dataset downloader
+        run: deno check scripts/download-historical-klines.ts
