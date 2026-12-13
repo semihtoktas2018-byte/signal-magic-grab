@@ -322,3 +322,20 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk/etki:** Salt okunur. Kod, migration, main, production, Supabase, Vercel, cron, secrets ve veri değişmedi.
 - **Durum:** SELL semantiğinin UI ile performans motoru arasında açıkça belgelenmesi gerektiği doğrulandı; davranışın yanlış olduğu kesin hükme bağlanmadı.
 - **Sonraki adım:** Ürün semantiğini mevcut KELTOŞ ana rehberindeki kararlarla karşılaştır; sonra kullanıcıya onaylatılacak tek bir tutarlı SELL davranışı öner ve gerekiyorsa ayrı PR hazırla.
+
+
+## Kayıt 0020 — Spot SELL ana sayfa gösterimi için izole PR #90 hazırlandı
+
+- **Tarih/saat:** 2026-12-13T16:54:44+03:00 (Europe/Istanbul).
+- **Repo:** `semihtoktas2018-byte/signal-magic-grab`.
+- **Branch:** `fix/spot-sell-neutral-live-display`, başlangıç commit'i PR #89 head `60203265b35de2f260e0cd6f908762851ef294ca`.
+- **Commit:** `282614765c9044852ff07999c5eb4ca92ee9e47b`.
+- **PR:** #90 — https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/90. Açık, merge edilmedi. Base branch bilerek `fix/homepage-sell-label` (PR #89); PR #89 merge edilmeden #90 main'e alınamaz.
+- **Dosya:** `src/routes/index.tsx`.
+- **Değişiklik:** BUY kartlarının mevcut long P&L/TP/SL/progress gösterimi korundu. SELL için ters yönlü short P&L/TP/SL/progress kaldırıldı; bunun yerine Bybit giriş fiyatı ile mevcut Binance Spot referans fiyatı arasındaki tarafsız fiyat değişimi yüzdesi, giriş ve güncel fiyat gösteriliyor. Giriş ve güncel fiyat finite/pozitif değilse hesaplama yapılmıyor. Sinyal üretimi, tarihsel resolver ve performans özeti değiştirilmedi.
+- **Önemli açıklama:** SELL kartındaki yüzde getiri, kâr veya kaçınılan zarar değildir; yalnızca iki borsa arasındaki referans fiyat değişimidir. Bybit giriş fiyatı/Binance güncel Spot fiyatı farkı nedeniyle yaklaşık karşılaştırmadır.
+- **Diff kontrolü:** GitHub compare sonucu base `60203265b35de2f260e0cd6f908762851ef294ca` → head `282614765c9044852ff07999c5eb4ca92ee9e47b`; 1 commit, yalnızca `src/routes/index.tsx`, 31 ekleme / 18 silme.
+- **CI:** Build check run `49118100088` (job `151092926357`) kontrol anında in_progress. Başarılı olduğu iddia edilmedi; tekrar kontrol edilmeli.
+- **Test sınırı:** Tarayıcı görsel/işlev testi yapılmadı. CI build bekleniyor.
+- **Güvenlik:** PR #90 açık ve merge edilmedi. Main, production, Vercel deployment/env, Supabase DB/schema/data, cron, secrets ve ücretli servislerde değişiklik yok.
+- **Sonraki adım:** PR #90 build sonucunu tekrar kontrol et; başarılıysa PR #89 bağımlılığıyla birlikte diff'i incele. #89 ve #90 için merge/deploy öncesi kullanıcı onayı al.
