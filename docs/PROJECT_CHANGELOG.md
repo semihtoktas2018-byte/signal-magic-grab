@@ -280,3 +280,14 @@ Her kayıt aşağıdaki alanları içerir:
 - **PR #88:** https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/88 — open, unmerged. PR açılışında mergeability geçici false döndü; sonraki metadata sorgusunda true oldu. Build Check run #597 (push event) kontrol anında `in_progress`; PR event run listesi henüz boştu. Başarılı test sonucu henüz iddia edilmez.
 - **Risk/etki:** Yalnızca iki izole GitHub branch/PR ve dokümantasyon kaydı. `main`, production, Vercel deploy/env, Supabase DB/schema/data, Edge Function deployment, cron, secrets veya ücretli servis değiştirilmedi.
 - **Sonraki adım:** PR #88 Build Check tamamlanınca sonucunu doğrula; başarısızsa düzelt. Ardından PR #87 ve #88'i ayrı ayrı gözden geçir. Hiçbir PR kullanıcı onayı olmadan merge/deploy edilmez.
+
+
+## Kayıt 0017 — Whale Radar kapsam metni düzeltmesi ve SELL etiket PR'ı
+
+- **Tarih/saat:** 2026-12-13 16:46:33 +03:00 (PR #89 oluşturma zamanı UTC 13:46:33).
+- **PR #88 güncel head:** `6f19f7cc9b856bbad9f49c1b79b1c90f9abf55be`. Coverage çevirileri, PR #87 henüz merge/deploy edilmediği için her uygun işlemin arşivlendiğini olmuş bitmiş gibi söylemeyecek şekilde düzeltildi. Metin, bunun PR #87 merge ve server deployment sonrasına bağlı olduğunu belirtiyor.
+- **PR #88 CI:** Build Check run #600 başarıyla tamamlandı. PR #88 açık, merge edilmedi, mergeable=true. Bu bir build kontrolüdür; tarayıcıda görsel/işlevsel test değildir.
+- **Yeni PR #89:** https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/89 — branch `fix/homepage-sell-label`, commit `60203265b35de2f260e0cd6f908762851ef294ca`. `src/routes/index.tsx` ana sayfa canlı sinyal kartında BUY olmayan yönün etiketi `SHORT` yerine `SELL` olarak değiştirildi. Sinyal üretimi, TP/SL, P&L ve işlem mantığına dokunulmadı. Gerekçe: kartta Spot SELL/çıkış ile türev short pozisyon ayrımı yok; SHORT etiketi bu verinin desteklemediği bir iddia oluşturuyor.
+- **PR #89 CI:** Build Check run #603 kontrol anında `in_progress`; başarı iddia edilmez. PR açık, merge edilmedi, mergeable=true.
+- **Güvenlik:** Hiçbir PR merge edilmedi. Main, production, Vercel deploy/env, Supabase DB/schema/data, Edge Function deployment, cron veya secrets değiştirilmedi.
+- **Açık iş:** PR #89 CI sonucunu doğrula. Ardından PR #87/#88/#89 için ayrı review ve kullanıcı onayı bekle. Özellikle PR #87 merge/deploy olmadan balina arşiv iyileştirmesi canlı kabul edilmez.
