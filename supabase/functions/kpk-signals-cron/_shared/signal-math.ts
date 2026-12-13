@@ -838,6 +838,7 @@ export interface HistoricalReplayInput {
   whaleSnapshots: HistoricalWhaleSnapshot[];
   intervalMinutes?: number;
   minCandles?: number;
+  maxCandles?: number;
   maxWhaleAgeMs: number;
 }
 export interface HistoricalReplayDatasetRow {
@@ -853,8 +854,10 @@ export function assembleHistoricalReplayDataset(
 ): HistoricalReplayDatasetRow[] {
   const intervalMinutes = input.intervalMinutes ?? 15;
   const minCandles = input.minCandles ?? 50;
+  const maxCandles = input.maxCandles ?? 100;
   if (!Number.isInteger(intervalMinutes) || intervalMinutes <= 0 ||
       !Number.isInteger(minCandles) || minCandles <= 0 ||
+      !Number.isInteger(maxCandles) || maxCandles < minCandles ||
       !Number.isFinite(input.maxWhaleAgeMs) || input.maxWhaleAgeMs < 0) {
     throw new RangeError("Historical replay configuration is invalid.");
   }
@@ -868,7 +871,8 @@ export function assembleHistoricalReplayDataset(
       .filter((item) => item.coin === decision.coin &&
         item.candle.openTime + intervalMs <= decision.decisionAtMs)
       .map((item) => item.candle)
-      .sort((a, b) => a.openTime - b.openTime);
+      .sort((a, b) => a.openTime - b.openTime)
+      .slice(-maxCandles);
     let candleStatus: HistoricalReplayDatasetRow["candleStatus"];
     if (eligibleCandles.length === 0) {
       candleStatus = "no_candles";
