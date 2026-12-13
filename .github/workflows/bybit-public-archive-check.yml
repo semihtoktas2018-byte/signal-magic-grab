@@ -22,3 +22,4 @@ jobs:
           curl --fail --location --silent --show-error --range 0-1023 "$url" -o /tmp/bybit-archive-sample.gz
           test -s /tmp/bybit-archive-sample.gz
           echo "Public archive reachable; downloaded sample bytes: $(wc -c < /tmp/bybit-archive-sample.gz)"
+          curl --fail --location --silent --show-error "$url" | gzip -dc | head -n 4
