@@ -118,3 +118,20 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk/etki:** Salt okunur inceleme. Kod, main, production, Vercel env/deployment, Supabase, secrets ve cron değiştirilmedi.
 - **Durum:** Sıra ve mevcut durum kayda alındı; Supabase URL hatasının kök nedeni hâlâ çözülmedi. Vercel env value/deployment read erişimindeki önceki 403 nedeniyle gerçek URL değerleri doğrulanmış değil.
 - **Sonraki adım:** Vercel yetkisi erişilebilir olduğunda URL değişkenlerinin formatını güvenli biçimde doğrula; tahminle env değiştirme. Sonra Preview route smoke test ve kripto backtest.
+
+
+## Kayıt 0006 — Preview ortamı yeniden doğrulandı; URL yapılandırması ve route erişimi
+
+- **Tarih/saat:** 2026-12-13T16:17:18 +03:00
+- **İşlem türü:** Vercel yapılandırma ve Preview HTTP incelemesi
+- **Proje:** `keltos-borsa-analytics`; deployment `dpl_4uuxSUQ7bDJopTiM4zB3DMxFsTzT`; branch `feat/unified-market-navigation`; commit `61df50e1f6fab4486b1d138d09085d71b6f07a4f`.
+- **Önceki durum:** Önceki oturumda Vercel tekil env ve deployment GET çağrıları 403 döndürmüştü. Bu kontrolde doğru team ID ile erişim sağlandı. Önceki 403 notu bu yeni erişim için geçerli değil.
+- **Env metadata:** `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_KELTOS_DATA_SUPABASE_URL` kayıtları mevcut. Değerler yalnızca araç içinde incelendi; günlükte veya kullanıcı yanıtında açıklanmadı. Üç değer de HTTPS Supabase project URL biçimi için yapılan regex doğrulamasını geçti (`https://[project-ref].supabase.co`); literal baş/son tırnak veya boşluk yok. Bu yalnızca format kontrolüdür; erişilebilirlik, doğru Supabase projesine işaret etme ve tarayıcı build'ine gömülme doğrulanmış değildir.
+- **Deployment:** Vercel API deployment durumunu `READY` olarak döndürdü; commit ve branch metadata eşleşti.
+- **HTTP route smoke check:** Vercel protected URL fetch ile `/`, `/signals`, `/performance`, `/whale`, `/radar`, `/exchange`, `/borsa` yollarının tamamı HTTP 200 ve HTML yanıtı döndürdü. Bu, yalnızca server/route yanıtıdır; gerçek tarayıcıda JavaScript hydration, Supabase auth, veri sorguları, hesaplama ve interaktif işlevleri kanıtlamaz.
+- **CLI fallback:** Projede mevcut Vercel sandbox session listesi boş döndü; CLI fallback çalıştırılmadı. GET erişimi doğru team ID ile başarılı olduğundan buna ihtiyaç kalmadı.
+- **Test/kanıt:** Env metadata/value formatı için salt-okunur kontroller; deployment GET; yedi Preview route için HTTP fetch. Gerçek browser automation, kullanıcı login, Supabase sorgu ve veri akışı testi yapılmadı.
+- **Risk/etki:** Salt okunur. Hiçbir env değeri değiştirilmedi, deployment oluşturulmadı, alias atanmadı, Supabase veya main'e yazılmadı.
+- **Durum:** Önceki Invalid supabaseUrl hatasına bağlanan üç URL değişkeninin formatı şu an geçerli görünüyor ve route'lar HTTP 200 dönüyor. Hatanın tarayıcıda tamamen çözüldüğü henüz ispatlanmadı; browser/client runtime testi açık.
+- **Ek mimari bulgu:** `docs/HISTORICAL_DATA_ARCHIVE_PLAN.md` mevcut 400 sinyal kaydının geçmiş sinyal denetimine imkân verdiğini, fakat her 5 dakikalık taramadaki eksiksiz özellik değerleri saklanmadığından geçmişte üretilmeyen kararların yeniden oynatılamayacağını söylüyor. Güvenilir V1/V2 replay için append-only feature snapshot tablosu ve cron yazımı gerekiyor. Whale event tablosu eksik/sparse olduğundan tam tarihsel whale-flow arşivi gibi kullanılamaz.
+- **Sonraki adım:** Önce browser/runtime doğrulaması; ardından mevcut PR #82 Bybit arşivini, feature snapshot ihtiyacını ve backtest pipeline'ını ayrı ayrı değerlendirmek. Snapshot migration/cron kodu izole PR olarak hazırlanabilir; canlı Supabase migration veya cron deployment açık kullanıcı onayı olmadan uygulanmaz.
