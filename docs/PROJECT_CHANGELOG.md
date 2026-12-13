@@ -87,3 +87,18 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk/etki:** Salt okunur. Gerçek env değerleri okunmadı, secret'lar açığa çıkarılmadı; Vercel/Supabase/main değişmedi.
 - **Sonuç:** İki ayrı URL değişkeni ve iki farklı Supabase client kesinleşti. Hangi client'ın kullanıcıdaki stack trace'i ürettiği henüz kesin değil.
 - **Sonraki adım:** Route bağımlılıklarını ve Vercel Preview env değişkenlerinin isim/target/branch metadata'sını gizli değerleri göstermeden kontrol et; ardından hatanın hangi client'tan geldiğini doğrula.
+
+## Kayıt 0004 — Vercel Preview env kapsamı ve erişim sınırı
+
+- **Tarih/saat:** 2026-12-13 15:45 +03:00
+- **İşlem türü:** Vercel yapılandırma metadata incelemesi
+- **Proje:** keltos-borsa-analytics; branch feat/unified-market-navigation.
+- **İncelenen işlem:** Vercel proje env listesini decrypt=false ile filtreleme; Preview branch kapsamı feat/unified-market-navigation.
+- **Doğrulanan branch'e özel env kayıtları:** SUPABASE_PUBLISHABLE_KEY, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_KELTOS_DATA_SUPABASE_KEY. Üçü de yalnızca Preview hedefli ve feat/unified-market-navigation branch'ine bağlı.
+- **Önemli bulgu:** Bu üç branch'e özel override arasında URL değişkeni yok. URL değişkenleri VITE_SUPABASE_URL, SUPABASE_URL, VITE_KELTOS_DATA_SUPABASE_URL ise metadata listesinde Production, Preview ve Development hedeflerinde ortak env kayıtları olarak görünüyor; branch'e özel override görünmüyor. Önceki oturum kaydında bu üç URL değişkeninin değerlerinden dış tırnakların kaldırılmasına yönelik global target'lı düzenlemeler yapıldığı yazılı.
+- **Değer doğrulaması:** Vercel get_project_env ile tek env değerini okuma isteği 403 Forbidden döndürdü. Bu nedenle gerçek URL değerinin protokolü/host'u/başında-sonunda tırnak olup olmadığı bu oturumda doğrulanamadı. Değerleri gizli tutma ilkesi gereği başka yoldan ifşa edilmeye çalışılmadı.
+- **Deployment doğrulaması:** Preview deployment kartını açma isteği de 403 Forbidden döndürdü. Güncel deployment durumu bu oturumda yeniden doğrulanamadı; önceki READY bilgisi güncel kabul edilmemeli.
+- **Test:** Env metadata listesi okundu; runtime/browser/auth testi çalıştırılmadı. Tekil env value ve deployment sorguları yetki engeline takıldı.
+- **Risk/etki:** Salt okunur. Hiçbir env değişkeni değiştirilmedi; Production, Preview, Supabase ve GitHub main'e yazma yapılmadı.
+- **Sonuç:** Preview branch'ine özel URL override bulunmadığı kesin. Fakat global URL env değerinin doğru olup olmadığı Vercel erişim engeli nedeniyle bilinmiyor. Invalid supabaseUrl hatasının nihai kök nedeni henüz kanıtlanmadı.
+- **Sonraki adım:** Vercel env read/deployment read yetkisi tekrar kullanılabilir olduğunda üç URL değişkeninin formatını güvenli şekilde doğrula. Önceki branch override'lardan birini kullanarak veya yeni URL override ekleyerek tahminle ayar değiştirme. Mevcut 403 engeli çözülmeden env yazma/deploy işlemi yapma.
