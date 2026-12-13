@@ -2,6 +2,7 @@ import {
   calculateBollingerPct,
   assembleHistoricalReplayDataset,
   calculateEma,
+  calculateHistoricalReplayIndicators,
   calculateMacdHistogram,
   calculatePerformanceSummary,
   calculateNetPerformanceSummary,
@@ -326,6 +327,58 @@ Deno.test("V1/V2 comparison and score tolerance are deterministic", () => {
 });
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+
+Deno.test("historical replay indicators match the live technical calculation contract", () => {
+  const candles = [];
+  let close = 100;
+  for (let index = 0; index < 100; index++) {
+    close += Math.sin(index / 5) * 0.8 + 0.12;
+    candles.push({
+      openTime: index * FIFTEEN_MINUTES,
+      open: close - 0.1,
+      high: close + 0.5,
+      low: close - 0.5,
+      close,
+      volume: 1000 + (index % 7) * 100,
+    });
+  }
+  const result = calculateHistoricalReplayIndicators(candles);
+  const closes = candles.map((candle) => candle.close);
+  const volumes = candles.map((candle) => candle.volume);
+  const ema20 = calculateEma(closes, 20);
+  const rsi = calculateRsi(closes, 14);
+  near(result.price, closes[99], "latest close");
+  near(result.prevPrice, closes[98], "previous close");
+  near(result.ema20, ema20[99], "latest EMA20");
+  near(result.ema20Prev, ema20[98], "previous EMA20");
+  equal(result.rsi, rsi[99], "latest RSI");
+  equal(result.prevRsi, rsi[98], "previous RSI");
+  near(result.macdHist!, calculateMacdHistogram(closes), "MACD histogram");
+  near(result.bbPct!, calculateBollingerPct(closes, 20, 2)!, "Bollinger position");
+  near(result.volumeRatio!, calculateRelativeVolumeRatio(volumes, 20)!, "relative volume");
+});
+
+Deno.test("historical replay indicators reject insufficient or gapped candles", () => {
+  const candles = [];
+  for (let index = 0; index < 50; index++) {
+    candles.push({
+      openTime: index * FIFTEEN_MINUTES,
+      open: 100, high: 101, low: 99, close: 100, volume: 10,
+    });
+  }
+  let insufficientRejected = false;
+  try { calculateHistoricalReplayIndicators(candles.slice(0, 49)); }
+  catch { insufficientRejected = true; }
+  assert(insufficientRejected, "49 candles must be rejected");
+
+  const gapped = candles.slice();
+  gapped[25] = { ...gapped[25], openTime: gapped[25].openTime + FIFTEEN_MINUTES };
+  let gapRejected = false;
+  try { calculateHistoricalReplayIndicators(gapped); }
+  catch { gapRejected = true; }
+  assert(gapRejected, "gapped candle series must be rejected");
+});
 
 Deno.test("historical resolver ignores candles before the signal and closes on first valid target", () => {
   const result = resolveSignalFromCandles("BUY", 100, 1_000, 2 * FIFTEEN_MINUTES, [
