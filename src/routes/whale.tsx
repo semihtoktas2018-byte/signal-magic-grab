@@ -72,6 +72,8 @@ function WhaleRadar() {
   const [events, setEvents] = useState<WhaleEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [lang, setLang] = useState<LangCode>(getLang());
+  const [marketFilter, setMarketFilter] = useState<"all" | "spot" | "linear">("all");
+  const [coinFilter, setCoinFilter] = useState("all");
 
   const t = (key: string) => translations[key]?.[lang] || key;
 
@@ -97,8 +99,16 @@ function WhaleRadar() {
     };
   }, []);
 
-  const buyCount = events.filter((e) => e.side === "BUY").length;
-  const sellCount = events.filter((e) => e.side === "SELL").length;
+  const coins = [...new Set(events.map((e) => e.coin))].sort();
+  const filteredEvents = events.filter((e) =>
+    (marketFilter === "all" || e.category === marketFilter) &&
+    (coinFilter === "all" || e.coin === coinFilter)
+  );
+  const buyCount = filteredEvents.filter((e) => e.side === "BUY").length;
+  const sellCount = filteredEvents.filter((e) => e.side === "SELL").length;
+  const buyNotional = filteredEvents.filter((e) => e.side === "BUY").reduce((sum, e) => sum + Number(e.amount_usd || 0), 0);
+  const sellNotional = filteredEvents.filter((e) => e.side === "SELL").reduce((sum, e) => sum + Number(e.amount_usd || 0), 0);
+  const latestEventAt = filteredEvents[0]?.created_at;
 
   const ktStyles = `
     
@@ -362,13 +372,31 @@ function WhaleRadar() {
           </div>
         </div>
 
+        <div className="stat-strip" style={{ marginTop: 12 }}>
+          <div className="stat-box"><div className="stat-label">{t("whaleBuyNotional")}</div><div className="stat-value" style={{ color: "#34d399", fontSize: "1.35rem" }}>{fmtUsd(buyNotional)}</div></div>
+          <div className="stat-box"><div className="stat-label">{t("whaleSellNotional")}</div><div className="stat-value" style={{ color: "#f87171", fontSize: "1.35rem" }}>{fmtUsd(sellNotional)}</div></div>
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "12px 0 18px" }}>
+          <label style={{ color: "var(--kt-muted)", fontSize: 12 }}>{t("whaleMarketFilter")}
+            <select className="lang-select" style={{ marginInlineStart: 8 }} value={marketFilter} onChange={(e) => setMarketFilter(e.target.value as "all" | "spot" | "linear")}>
+              <option value="all">{t("all")}</option><option value="spot">SPOT</option><option value="linear">LINEAR</option>
+            </select>
+          </label>
+          <label style={{ color: "var(--kt-muted)", fontSize: 12 }}>{t("trackedCoin")}
+            <select className="lang-select" style={{ marginInlineStart: 8 }} value={coinFilter} onChange={(e) => setCoinFilter(e.target.value)}>
+              <option value="all">{t("all")}</option>{coins.map((coin) => <option key={coin} value={coin}>{coin.replace(/USDT$/, "")}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="meta">{t("whaleSampleNote")} · {filteredEvents.length} / {events.length} · {t("whaleLatestEvent")}: {latestEventAt ? new Date(latestEventAt).toLocaleString() : "—"}</p>
+
         {loading ? (
           <div className="empty-state">{t("loading")}...</div>
-        ) : events.length === 0 ? (
+        ) : filteredEvents.length === 0 ? (
           <div className="empty-state">{t("noData")}. {t("refreshInSeconds")}.</div>
         ) : (
           <div className="list">
-            {events.map((e) => {
+            {filteredEvents.map((e) => {
               const isBuy = e.side === "BUY";
               const color = isBuy ? "#34d399" : "#f87171";
               return (
