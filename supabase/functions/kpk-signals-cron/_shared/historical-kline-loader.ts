@@ -108,7 +108,7 @@ export async function fetchHistoricalKlines(
   const windowSizeMs = pageLimit * intervalMs;
   for (let windowStart = request.startTimeMs; windowStart <= request.endTimeMs;) {
     const windowEnd = Math.min(request.endTimeMs, windowStart + windowSizeMs - intervalMs);
-    const url = new URL("https://api.bybit.com/v5/market/kline");
+    const url = new URL("https://api.bybit.tr/v5/market/kline");
     url.searchParams.set("category", category);
     url.searchParams.set("symbol", request.symbol);
     url.searchParams.set("interval", String(intervalMinutes));
@@ -136,7 +136,8 @@ export async function fetchHistoricalKlines(
         continue;
       }
       if (!response.ok) {
-        throw new Error(`Bybit historical kline HTTP error: ${response.status}`);
+        const errorBody = (await response.text()).slice(0, 500);
+        throw new Error(`Bybit historical kline HTTP error: ${response.status}; response: ${errorBody || "empty body"}`);
       }
       const candidate = await response.json() as HistoricalKlinePageResult;
       if (candidate.retCode === 10006) {
