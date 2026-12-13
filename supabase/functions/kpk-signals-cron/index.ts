@@ -98,10 +98,7 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
         biggestSide = isBuy ? 'BUY' : 'SELL'
         biggestTradeId = String(t.execId ?? '')
         biggestTradePrice = price
-        const tradeTime = Number(t.time)
-        biggestTradeAt = Number.isFinite(tradeTime) && tradeTime > 0
-          ? new Date(tradeTime).toISOString()
-          : null
+        biggestTradeAt = new Date(tradeTime).toISOString()
       }
       if (isBuy) buyUsd += usd; else sellUsd += usd
     }
