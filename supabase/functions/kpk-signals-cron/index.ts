@@ -13,6 +13,7 @@
 // eşleşmezse 401 döner.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseWhaleTrades } from './_shared/whale-trades.ts'
 import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, compareSignalScores, compareV1V2, getTradeLevels, TAKE_PROFIT_PCT, STOP_LOSS_PCT, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
 
 // ============================================================
@@ -67,43 +68,28 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
     const apiError = error instanceof Error ? error.message : String(error)
     return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, qualifyingTradeRows: [], apiError }
   }
-  const trades = (j.result?.list ?? []) as any[]
-  let buyUsd = 0, sellUsd = 0, biggestUsd = 0
-  let biggestSide: 'BUY' | 'SELL' | null = null
-  let biggestTradeId: string | null = null
-  let biggestTradeAt: string | null = null
-  let biggestTradePrice: number | null = null
-  let qualifyingTrades = 0
-  const qualifyingTradeRows: WhaleActivity['qualifyingTradeRows'] = []
-  for (const t of trades) {
-    const price = Number(t.price)
-    const qty = Number(t.size)
-    const usd = price * qty
-    const isBuy = t.side === 'Buy'
-    const tradeTime = Number(t.time)
-    if (Number.isFinite(price) && price > 0 && Number.isFinite(qty) && qty > 0 &&
-        Number.isFinite(usd) && usd >= WHALE_THRESHOLD_USD &&
-        (t.side === 'Buy' || t.side === 'Sell') &&
-        Number.isFinite(tradeTime) && tradeTime > 0 && t.execId) {
-      qualifyingTrades++
-      qualifyingTradeRows.push({
-        tradeId: String(t.execId),
-        side: isBuy ? 'BUY' : 'SELL',
-        amountUsd: usd,
-        price,
-        tradedAt: new Date(tradeTime).toISOString(),
-      })
-      if (usd > biggestUsd) {
-        biggestUsd = usd
-        biggestSide = isBuy ? 'BUY' : 'SELL'
-        biggestTradeId = String(t.execId ?? '')
-        biggestTradePrice = price
-        biggestTradeAt = new Date(tradeTime).toISOString()
-      }
-      if (isBuy) buyUsd += usd; else sellUsd += usd
-    }
+  const trades = (j.result?.list ?? []) as Array<{
+    execId: string
+    side: 'Buy' | 'Sell'
+    price: string
+    size: string
+    time: string
+  }>
+  const parsed = parseWhaleTrades(trades, WHALE_THRESHOLD_USD)
+  return {
+    buyUsd: parsed.buyUsd,
+    sellUsd: parsed.sellUsd,
+    biggestUsd: parsed.biggestUsd,
+    biggestSide: parsed.biggestTrade?.side ?? null,
+    biggestTradeId: parsed.biggestTrade?.tradeId ?? null,
+    biggestTradeAt: parsed.biggestTrade?.tradedAt ?? null,
+    biggestTradePrice: parsed.biggestTrade?.price ?? null,
+    apiStatus: 'ok',
+    tradesScanned: trades.length,
+    qualifyingTrades: parsed.qualifyingTrades,
+    qualifyingTradeRows: parsed.qualifyingTradeRows,
+    apiError: null,
   }
-  return { buyUsd, sellUsd, biggestUsd, biggestSide, biggestTradeId, biggestTradeAt, biggestTradePrice, apiStatus: 'ok', tradesScanned: trades.length, qualifyingTrades, qualifyingTradeRows, apiError: null }
 }
 
 // ---------- Exchange comparison (Bybit vs OKX) ----------
