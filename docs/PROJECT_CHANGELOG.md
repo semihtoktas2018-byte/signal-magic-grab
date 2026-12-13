@@ -238,3 +238,19 @@ Her kayıt aşağıdaki alanları içerir:
 - **PR #86:** Vercel CI status `pending` olarak gözlendi. Henüz başarılı build veya migration testi yok.
 - **Diğer açık PR'lar tekrar kontrol edildi:** #82, #83, #84 ve #85 hâlâ open, unmerged; base `main`. PR #85 log branch'inin head commit'i bu kayıtların işlendiği güncel commit'tir.
 - **Risk/etki:** Yalnızca Vercel env değerleri, Supabase proje URL'si, GitHub PR ve CI metadata okundu. Env değerleri değiştirilmedi; secrets/decrypted key okunmadı; DB/production/main değiştirilmedi.
+## Kayıt 0014 — Balina olaylarının çoklu işlem arşivine geçirilmesi için PR
+
+- **Tarih:** 2026-12-13 16:28:45 +03:00 (GitHub PR oluşturma zamanı UTC 13:28:45).
+- **İşlem türü:** izole Edge Function değişikliği ve PR; canlı dağıtım yok.
+- **Branch:** `feat/whale-trade-archive`
+- **Base:** `main` @ `d71590f88a21ad3fb4bfb53ebed7aaa9e5a594e3`.
+- **Head commit:** `be156f77c8665635cdf1c13f14048802b0864ef0`.
+- **Dosya:** `supabase/functions/kpk-signals-cron/index.ts`.
+- **Önceki davranış:** Bybit recent-trade cevabında her coin/market için yalnızca 250.000 USD ve üzerindeki en büyük işlem `whale_events` tablosuna yazılıyordu. Spot limit 60, Linear limit 1000 işlem olarak çekiliyordu; spot/linear ayrı taranıyordu.
+- **Yeni önerilen davranış:** dönen sınırlı API penceresindeki tüm eşik üstü işlemler doğrulanıp tek batch upsert ile saklanıyor; mevcut unique `source_trade_id` ile tekrar kayıt engelleniyor. Spot sinyal skorlaması ve eşikler değişmedi. Hatalı fiyat/miktar/notional/side/zaman/execId kayıt dışı kalıyor.
+- **Kapsam sınırı:** Bu tam tarihçe değildir. 5 dakikalık sorgular arasında API'nin son işlem penceresinden düşen olaylar kaçabilir. Cüzdan kimliği, cüzdan kümeleri, on-chain transfer, borsa geneli akış, likidasyon veya order-book analizi bu PR'da yoktur. Dashboard son 8 olayı göstermeye devam eder.
+- **Şema:** `20261110090000_create_whale_events.sql` mevcut tabloda `source_trade_id`, `category`, `coin`, `side`, `amount_usd`, `price`, `created_at` alanlarını zaten tanımlıyor; bu nedenle yeni migration eklenmedi.
+- **PR:** #87 https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/87 — open, not merged. PR açılışında GitHub `mergeable=false` bildirdi; mergeability ve CI ayrıca doğrulanmalı.
+- **Test:** kaynak kodda değişiklik yapıldı ve tekrar okundu; otomatik test/build veya gerçek Bybit ingest testi bu kayıtta henüz çalıştırılmadı. PR açılması doğrulama yerine geçmez.
+- **Risk/etki:** yalnızca GitHub branch/PR değişti. Canlı DB, Edge Function deployment, cron, secrets, Vercel env, main veya production değiştirilmedi.
+- **Sonraki adım:** PR #87 CI ve mergeability kontrolü; sonra unit test ekle/çalıştır ve örnek Bybit response fixture'larıyla bütün eşik üstü işlemlerin yazıldığını, duplicate'lerin engellendiğini, hatalı kayıtların reddedildiğini doğrula. Dashboard kategori, piyasa, işlem sayısı ve coverage diagnostics görünümünü ayrı UI PR'ında ele al.
