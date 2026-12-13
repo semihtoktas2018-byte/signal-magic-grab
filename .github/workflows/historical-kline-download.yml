@@ -1,10 +1,16 @@
 name: Historical Kline Dataset (Manual)
 
 on:
+  push:
+    branches:
+      - feat/bybit-public-archive-candles
+    paths:
+      - "scripts/download-bybit-public-archive.py"
+      - ".github/workflows/historical-kline-download.yml"
   workflow_dispatch:
     inputs:
       days:
-        description: "Number of completed 15-minute candle days (1-90)"
+        description: Number of completed UTC days (1-90)
         required: true
         default: "30"
         type: string
@@ -19,25 +25,20 @@ concurrency:
 jobs:
   download:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
-      DAYS: ${{ inputs.days }}
+      DAYS: ${{ github.event.inputs.days || '30' }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          deno-version: v2.x
-
-      - name: Download and validate Bybit Spot 15m history
-        run: deno run --allow-net=api.bybit.tr --allow-write=artifacts scripts/download-historical-klines.ts "$DAYS"
-
+          python-version: "3.12"
+      - name: Download and validate Bybit Spot 15m history from public archive
+        run: python scripts/download-bybit-public-archive.py "$DAYS"
       - name: Upload historical dataset
         uses: actions/upload-artifact@v4
         with:
-          name: bybit-spot-15m-${{ inputs.days }}-days
+          name: bybit-spot-15m-historical-${{ env.DAYS }}-days
           path: artifacts/historical-klines/
           if-no-files-found: error
           retention-days: 14
