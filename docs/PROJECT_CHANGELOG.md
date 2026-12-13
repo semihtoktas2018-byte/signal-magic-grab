@@ -264,3 +264,19 @@ Her kayıt aşağıdaki alanları içerir:
 - **PR durumu:** #87 açık, merge edilmedi. GitHub ilk PR oluşturma yanıtında `mergeable=false` verdi; henüz nedenini kesinleştiren güncel mergeability sonucu alınmadı. PR'da review thread/review kaydı yok.
 - **Güvenlik sınırı:** hiçbir canlı Supabase veritabanı, Edge Function deployment, cron, Vercel env, secret, main veya production değişmedi.
 - **Sonraki adım:** son commit için Build Check ve PR event kontrollerini bekle; Deno testleri geçmezse düzelt. Ardından Bybit bounded-window coverage sınırlamalarını koruyarak Whale Radar UI'ında Spot/Linear ayrımı, zaman/coin filtreleri ve scan coverage durumunu ele al. Gerçek API ingestion doğrulaması için deploy/cron değişikliği ayrıca onay gerektirir.
+
+
+## Kayıt 0016 — Balina arşiv CI doğrulaması ve Whale Radar filtre PR'ı
+
+- **Tarih/saat:** 2026-12-13 16:37:34 +03:00 (PR #88 oluşturma zamanı UTC 13:37:34).
+- **İşlem türü:** CI doğrulaması, izole UI/i18n geliştirmesi ve PR.
+- **Repo:** `semihtoktas2018-byte/signal-magic-grab`.
+- **PR #87 doğrulaması:** Head `556bef3b65380f606ff099145dcf6369a45edf3c` için PR event kontrolleri: Edge Function Check run #51, Signal math verification run #47, Build Check run #593 — üçünün de conclusion `success`. Push event Build Check run #592 de `success`. PR #87 güncel metadata: open, unmerged, mergeable=true. Bu CI statik/build/test başarısıdır; gerçek Bybit ingestion veya canlı Edge Function deploy testi değildir.
+- **Yeni branch:** `feat/whale-radar-filters`, main başlangıç SHA `d71590f88a21ad3fb4bfb53ebed7aaa9e5a594e3`.
+- **Değişen dosyalar:** `src/routes/whale.tsx`, `src/i18n.ts`.
+- **Commitler:** UI `12a998ea96ad47ba9d13671e07ddbfa9e9eaa12f`; çeviri `3f6339963ddbee497a5da95b51c80773a6513aba`.
+- **Yapılanlar:** Spot/Linear piyasa filtresi ve coin filtresi; seçili örnek içindeki BUY/SELL adetleri ve notional toplamları; filtrelenmiş örnek adedi ve son olay zamanı. TR/EN/DE/FR/AR çevirileri eklendi. Coverage açıklaması PR #87'deki tüm uygun trade'leri saklama hedefiyle güncellendi; Bybit recent-trade pencerelerinin sınırlı olduğu ve arada kaçan işlemler olabileceği açıkça korunuyor.
+- **Ölçüm sınırı:** Sayfa hâlâ son 100 saklanmış olayı çeker. Buy/sell notional ve adetleri yalnızca bu yüklenmiş/filtrelenmiş örnek için geçerlidir; tüm borsa akışı, tüm zamanlar veya cüzdan takibi değildir.
+- **PR #88:** https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/88 — open, unmerged. PR açılışında mergeability geçici false döndü; sonraki metadata sorgusunda true oldu. Build Check run #597 (push event) kontrol anında `in_progress`; PR event run listesi henüz boştu. Başarılı test sonucu henüz iddia edilmez.
+- **Risk/etki:** Yalnızca iki izole GitHub branch/PR ve dokümantasyon kaydı. `main`, production, Vercel deploy/env, Supabase DB/schema/data, Edge Function deployment, cron, secrets veya ücretli servis değiştirilmedi.
+- **Sonraki adım:** PR #88 Build Check tamamlanınca sonucunu doğrula; başarısızsa düzelt. Ardından PR #87 ve #88'i ayrı ayrı gözden geçir. Hiçbir PR kullanıcı onayı olmadan merge/deploy edilmez.
