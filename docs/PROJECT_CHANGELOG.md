@@ -102,3 +102,19 @@ Her kayıt aşağıdaki alanları içerir:
 - **Risk/etki:** Salt okunur. Hiçbir env değişkeni değiştirilmedi; Production, Preview, Supabase ve GitHub main'e yazma yapılmadı.
 - **Sonuç:** Preview branch'ine özel URL override bulunmadığı kesin. Fakat global URL env değerinin doğru olup olmadığı Vercel erişim engeli nedeniyle bilinmiyor. Invalid supabaseUrl hatasının nihai kök nedeni henüz kanıtlanmadı.
 - **Sonraki adım:** Vercel env read/deployment read yetkisi tekrar kullanılabilir olduğunda üç URL değişkeninin formatını güvenli şekilde doğrula. Önceki branch override'lardan birini kullanarak veya yeni URL override ekleyerek tahminle ayar değiştirme. Mevcut 403 engeli çözülmeden env yazma/deploy işlemi yapma.
+
+
+## Kayıt 0005 — Oturum devamı ve BIST entegrasyon sırasının teyidi
+
+- **Tarih/saat:** 2026-12-13T16:12:46 +03:00
+- **İşlem türü:** salt okunur GitHub/proje rehberi kontrolü ve karar kaydı
+- **Repo / branch:** `semihtoktas2018-byte/signal-magic-grab`; kaynak kontrolü `main`; günlük branch'i `docs/keltos-project-audit-log`.
+- **Main commit:** `d71590f88a21ad3fb4bfb53ebed7aaa9e5a594e3` (GitHub commits/main yanıtı).
+- **PR kontrolü:** #82, #83, #84 ve #85 yeniden kontrol edildi; hepsi açık ve merge edilmemiş.
+- **Kod kontrolü:** `src/integrations/supabase/client.ts` ana auth client için `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` okuyor. `src/lib/data-client.ts` ayrı data client için `VITE_KELTOS_DATA_SUPABASE_URL` / `VITE_KELTOS_DATA_SUPABASE_KEY` okuyor. Her iki client lazy Proxy ile ilk erişimde oluşturuluyor.
+- **BIST durum teyidi:** Mevcut BIST modülü finansal analiz ve CSV/manual veri girişini destekliyor. Otomatik canlı BIST fiyatı ve KAP bildirim entegrasyonu tamamlanmış olarak doğrulanmadı.
+- **Kullanıcıya verilen sıra:** Önce Preview'daki Supabase URL hatasının kesin teşhisi ve kripto route doğrulaması; sonra mevcut Bybit arşivini kullanan backtest/kripto doğrulaması; ardından BIST canlı veri kaynağı araştırması ve mevcut BIST modülüne entegrasyon. BIST modülü sıfırdan yazılmayacak.
+- **Test/kanıt:** GitHub PR metadata, main commit ve iki client dosyası okundu. Bu oturumda build, tarayıcı, auth, canlı fiyat veya KAP testi çalıştırılmadı.
+- **Risk/etki:** Salt okunur inceleme. Kod, main, production, Vercel env/deployment, Supabase, secrets ve cron değiştirilmedi.
+- **Durum:** Sıra ve mevcut durum kayda alındı; Supabase URL hatasının kök nedeni hâlâ çözülmedi. Vercel env value/deployment read erişimindeki önceki 403 nedeniyle gerçek URL değerleri doğrulanmış değil.
+- **Sonraki adım:** Vercel yetkisi erişilebilir olduğunda URL değişkenlerinin formatını güvenli biçimde doğrula; tahminle env değiştirme. Sonra Preview route smoke test ve kripto backtest.
