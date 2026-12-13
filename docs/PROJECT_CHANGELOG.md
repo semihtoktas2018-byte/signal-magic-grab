@@ -1,0 +1,61 @@
+# KELTOŞ — PROJE DEĞİŞİKLİK VE OTURUM KAYIT DEFTERİ
+
+Bu dosya `signal-magic-grab` deposunun kalıcı işlem günlüğüdür. Her kod, yapılandırma, test, deployment, veri tabanı, PR ve karar değişikliği işlem anında Türkiye saatiyle kaydedilir. Kayıtlar geriye dönük uydurulmaz; bilinmeyen alanlar açıkça belirtilir.
+
+## Zorunlu kayıt formatı
+
+Her kayıt aşağıdaki alanları içerir:
+- **Tarih/saat:** ISO 8601, Europe/Istanbul (+03:00).
+- **İşlem türü:** inceleme / kod / yapılandırma / test / PR / deploy / veri / karar.
+- **Kapsam:** branch, commit, PR, dosya veya servis.
+- **Önceki durum:** doğrulanmış başlangıç durumu.
+- **Yapılan işlem:** değişen dosyalar ve mümkünse tam diff/commit bağlantısı.
+- **Gerekçe ve beklenen fayda.**
+- **Test/kanıt:** komut, sonuç, CI veya gerçek kullanıcı testi. Çalıştırılmadıysa açıkça yaz.
+- **Risk/etki alanı:** main, production, Supabase, secrets, env, cron, maliyet.
+- **Sonuç/durum:** tamamlandı / kısmi / bekliyor / başarısız.
+- **Sonraki adım.**
+
+## Değişmez çalışma kuralları
+
+1. `main` ve production üzerinde kullanıcı açık onayı olmadan değişiklik/merge/deploy yapılmaz.
+2. İnceleme ile değişiklik birbirinden ayrılır. Yalnızca okunan dosya değiştirilmiş sayılmaz.
+3. Deployment READY, HTTP 200 veya build başarılı olması tek başına uygulama fonksiyonlarının çalıştığını kanıtlamaz.
+4. Gerçek tarayıcı, auth, veri akışı, hesaplama ve bildirim testleri ayrı ayrı kaydedilir.
+5. Secret/API key değerleri günlüğe yazılmaz.
+6. Ücretli servis/API/abonelik/kredi kullanılmaz; önce açık onay alınır.
+7. Her yeni oturumda önce ana proje rehberi ve bu günlük okunur; sonra repo/PR/deployment durumu yeniden doğrulanır.
+8. Her oturum sonunda bu günlük ve ana proje rehberi güncellenir. İşlem başarısız olsa bile başarısızlık kayda girer.
+
+---
+
+## Kayıt 0001 — Proje günlüğünün oluşturulması ve oturum devam talimatı
+
+- **Tarih/saat:** 2026-12-13 15:38:46 +03:00
+- **İşlem türü:** dokümantasyon / süreç
+- **Repo:** `semihtoktas2018-byte/signal-magic-grab`
+- **Branch:** `docs/keltos-project-audit-log`
+- **Başlangıç commit (main):** `d71590f88a21ad3fb4bfb53ebed7aaa9e5a594e3`
+- **Önceki durum:** Depoda bu oturumda doğrulanmış kalıcı bir işlem günlüğü henüz bulunmadı. Kullanıcının ana proje rehberi Library'de `MASTER_PROJECT_GUIDE.md` olarak bulundu ve okundu. Rehberin son kayıt tarihi 13 Aralık 2026 idi.
+- **Kullanıcı talimatı:** Yapılan her değişiklik proje dosyasına harfi harfine, saat saat kaydedilecek; kullanıcı projeyi yeni sohbette tekrar anlatmak zorunda kalmayacak.
+- **Yapılan işlem:** Ana dal `main` değiştirilmeden bu dokümantasyon branch'i oluşturuldu. Bu dosya, değişikliklerin ve oturumların zaman damgalı kaydı için eklenecek.
+- **Gerekçe/fayda:** Oturumlar arası bilgi kaybını, tekrar anlatma ihtiyacını ve yapılan/yapılmayan işlerin karışmasını önlemek.
+- **Test/kanıt:** GitHub branch oluşturma işlemi başarılı yanıt verdi. Bu kayıt dosyasının commit edilmesi ve PR oluşturulması henüz yapılmadı.
+- **Risk/etki:** Yalnızca yeni dokümantasyon branch'i; `main`, production, Vercel, Supabase, secrets, env ve cron değiştirilmedi.
+- **Durum:** Branch oluşturuldu; kayıt dosyasının commit edilmesi sıradaki adımdır.
+- **Sonraki adım:** Dosyayı bu branch'e commit et; ardından PR'ları, Supabase URL hatasını ve mevcut kripto route açılış problemini güncel kaynak kod üzerinden teşhis et. Kod düzeltmesine geçmeden önce kök nedeni kanıtla.
+
+## Kayıt şablonu
+
+### Kayıt NNNN — Kısa başlık
+- **Tarih/saat:**
+- **İşlem türü:**
+- **Repo / branch / commit / PR:**
+- **Dosya(lar) / servis:**
+- **Önceki durum:**
+- **Yapılan işlem (tam):**
+- **Gerekçe / fayda:**
+- **Test / kanıt:**
+- **Risk / etki:**
+- **Durum:**
+- **Sonraki adım:**
