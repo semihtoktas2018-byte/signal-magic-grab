@@ -33,3 +33,5 @@ jobs:
         uses: denoland/setup-deno@v2
       - name: Run crypto signal engine tests
         run: deno test supabase/functions/kpk-signals-cron/signal-math.test.ts supabase/functions/kpk-signals-cron/historical-kline-loader.test.ts
+      - name: Type-check manual historical data downloader
+        run: deno check scripts/download-historical-klines.ts
