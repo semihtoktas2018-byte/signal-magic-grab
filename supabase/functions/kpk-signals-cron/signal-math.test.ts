@@ -481,6 +481,33 @@ Deno.test("replay dataset excludes future candles and future whale observations"
   equal(row.linearWhale.status, "no_snapshot", "future linear snapshot excluded");
 });
 
+Deno.test("replay dataset validates only the latest live-sized candle window", () => {
+  const interval = 15 * 60 * 1000;
+  const candles = Array.from({ length: 102 }, (_, i) => ({
+    coin: "BTCUSDT",
+    candle: { openTime: i * interval, open: 100, high: 102, low: 99, close: 101, volume: 10 },
+  })).filter((item) => item.candle.openTime !== interval);
+  const [row] = assembleHistoricalReplayDataset({
+    decisions: [{ decisionId: "rolling-window", coin: "BTCUSDT", decisionAtMs: 102 * interval }],
+    candles, whaleSnapshots: [], maxWhaleAgeMs: interval,
+  });
+  equal(row.candleStatus, "ready", "old gap outside rolling window does not invalidate current inputs");
+  equal(row.candles.length, 100, "default replay window matches live maximum");
+  equal(row.candles[0].openTime, 2 * interval, "only latest contiguous 100 bars are retained");
+  equal(row.candles[99].openTime, 101 * interval, "latest closed bar is retained");
+});
+
+Deno.test("replay dataset rejects a maximum candle window smaller than minimum", () => {
+  let threw = false;
+  try {
+    assembleHistoricalReplayDataset({
+      decisions: [], candles: [], whaleSnapshots: [],
+      minCandles: 50, maxCandles: 49, maxWhaleAgeMs: 0,
+    });
+  } catch { threw = true; }
+  assert(threw, "maxCandles must not be smaller than minCandles");
+});
+
 Deno.test("replay dataset marks insufficient and invalid candle history", () => {
   const interval = 15 * 60 * 1000;
   const short = Array.from({ length: 3 }, (_, i) => ({
