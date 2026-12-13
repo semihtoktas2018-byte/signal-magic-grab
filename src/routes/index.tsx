@@ -400,7 +400,7 @@ function Landing() {
                       background: isBuy ? "rgba(34,197,94,.15)" : "rgba(239,68,68,.15)",
                       color: isBuy ? "#22c55e" : "#ef4444",
                     }}>
-                      {isBuy ? "LONG" : "SHORT"}
+                      {isBuy ? "BUY" : "SELL"}
                     </span>
                     {live ? (
                       <span className="live-pnl-l" style={{ color: pnlColor }}>
