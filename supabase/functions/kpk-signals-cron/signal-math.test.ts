@@ -329,3 +329,41 @@ Deno.test("15-minute OHLCV validator rejects missing intervals and invalid range
   } catch { ohlcThrew = true; }
   assert(ohlcThrew, "high below open/close must throw");
 });
+
+
+import { parseWhaleTrades } from "./_shared/whale-trades.ts";
+
+Deno.test("whale parser archives every valid trade at or above the USD threshold", () => {
+  const parsed = parseWhaleTrades([
+    { execId: "a", side: "Buy", price: "100000", size: "3", time: "1760000000000" },
+    { execId: "b", side: "Sell", price: "250000", size: "1", time: "1760000001000" },
+    { execId: "c", side: "Buy", price: "100000", size: "2.49", time: "1760000002000" },
+  ], 250_000);
+  equal(parsed.qualifyingTrades, 2, "all qualifying trades are retained");
+  equal(parsed.buyUsd, 300_000, "buy notional");
+  equal(parsed.sellUsd, 250_000, "sell notional");
+  equal(parsed.biggestUsd, 300_000, "largest trade");
+  equal(parsed.biggestTrade?.tradeId, "a", "largest trade id");
+});
+
+Deno.test("whale parser rejects malformed trades and unsupported sides", () => {
+  const parsed = parseWhaleTrades([
+    { execId: "bad-price", side: "Buy", price: "NaN", size: "3", time: "1760000000000" },
+    { execId: "bad-size", side: "Buy", price: "100000", size: "-3", time: "1760000000000" },
+    { execId: "bad-time", side: "Buy", price: "100000", size: "3", time: "0" },
+    { execId: "bad-side", side: "Other" as "Buy", price: "100000", size: "3", time: "1760000000000" },
+    { execId: "", side: "Buy", price: "100000", size: "3", time: "1760000000000" },
+  ], 250_000);
+  equal(parsed.qualifyingTrades, 0, "malformed rows rejected");
+  equal(parsed.buyUsd, 0, "no malformed buy notional");
+  equal(parsed.sellUsd, 0, "no malformed sell notional");
+});
+
+Deno.test("whale parser uses an inclusive threshold and preserves unique trade IDs", () => {
+  const parsed = parseWhaleTrades([
+    { execId: "exact", side: "Sell", price: "50000", size: "5", time: "1760000000000" },
+    { execId: "exact", side: "Sell", price: "50000", size: "5", time: "1760000000000" },
+  ], 250_000);
+  equal(parsed.qualifyingTrades, 2, "parser returns all qualifying rows; database unique key handles duplicate IDs");
+  equal(parsed.sellUsd, 500_000, "both returned rows are aggregated for this response");
+});

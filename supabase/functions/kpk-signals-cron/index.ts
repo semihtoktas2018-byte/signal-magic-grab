@@ -13,6 +13,7 @@
 // eşleşmezse 401 döner.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseWhaleTrades } from './_shared/whale-trades.ts'
 import { calculateBollingerPct, calculateEma, calculateMacdHistogram, calculateRelativeVolumeRatio, calculateRsi, calculateV1Signal, calculateV2Signal, compareSignalScores, compareV1V2, getTradeLevels, TAKE_PROFIT_PCT, STOP_LOSS_PCT, resolveSignalFromCandles, validateKlineSeries } from './_shared/signal-math.ts'
 
 // ============================================================
@@ -46,6 +47,13 @@ interface WhaleActivity {
   apiStatus: 'ok' | 'error'
   tradesScanned: number
   qualifyingTrades: number
+  qualifyingTradeRows: Array<{
+    tradeId: string
+    side: 'BUY' | 'SELL'
+    amountUsd: number
+    price: number
+    tradedAt: string
+  }>
   apiError: string | null
 }
 
@@ -58,36 +66,30 @@ async function fetchWhaleActivity(symbol: string, category: 'spot' | 'linear' = 
   } catch (error) {
     // Preserve zero-flow fallback, but expose the failure for operational diagnostics.
     const apiError = error instanceof Error ? error.message : String(error)
-    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, apiError }
+    return { buyUsd: 0, sellUsd: 0, biggestUsd: 0, biggestSide: null, biggestTradeId: null, biggestTradeAt: null, biggestTradePrice: null, apiStatus: 'error', tradesScanned: 0, qualifyingTrades: 0, qualifyingTradeRows: [], apiError }
   }
-  const trades = (j.result?.list ?? []) as any[]
-  let buyUsd = 0, sellUsd = 0, biggestUsd = 0
-  let biggestSide: 'BUY' | 'SELL' | null = null
-  let biggestTradeId: string | null = null
-  let biggestTradeAt: string | null = null
-  let biggestTradePrice: number | null = null
-  let qualifyingTrades = 0
-  for (const t of trades) {
-    const price = parseFloat(t.price)
-    const qty = parseFloat(t.size)
-    const usd = price * qty
-    const isBuy = t.side === 'Buy'
-    if (usd >= WHALE_THRESHOLD_USD) {
-      qualifyingTrades++
-      if (usd > biggestUsd) {
-        biggestUsd = usd
-        biggestSide = isBuy ? 'BUY' : 'SELL'
-        biggestTradeId = String(t.execId ?? '')
-        biggestTradePrice = price
-        const tradeTime = Number(t.time)
-        biggestTradeAt = Number.isFinite(tradeTime) && tradeTime > 0
-          ? new Date(tradeTime).toISOString()
-          : null
-      }
-      if (isBuy) buyUsd += usd; else sellUsd += usd
-    }
+  const trades = (j.result?.list ?? []) as Array<{
+    execId: string
+    side: 'Buy' | 'Sell'
+    price: string
+    size: string
+    time: string
+  }>
+  const parsed = parseWhaleTrades(trades, WHALE_THRESHOLD_USD)
+  return {
+    buyUsd: parsed.buyUsd,
+    sellUsd: parsed.sellUsd,
+    biggestUsd: parsed.biggestUsd,
+    biggestSide: parsed.biggestTrade?.side ?? null,
+    biggestTradeId: parsed.biggestTrade?.tradeId ?? null,
+    biggestTradeAt: parsed.biggestTrade?.tradedAt ?? null,
+    biggestTradePrice: parsed.biggestTrade?.price ?? null,
+    apiStatus: 'ok',
+    tradesScanned: trades.length,
+    qualifyingTrades: parsed.qualifyingTrades,
+    qualifyingTradeRows: parsed.qualifyingTradeRows,
+    apiError: null,
   }
-  return { buyUsd, sellUsd, biggestUsd, biggestSide, biggestTradeId, biggestTradeAt, biggestTradePrice, apiStatus: 'ok', tradesScanned: trades.length, qualifyingTrades, apiError: null }
 }
 
 // ---------- Exchange comparison (Bybit vs OKX) ----------
@@ -498,20 +500,32 @@ async function runCron() {
       const bybitTickerPrice = await fetchTicker(coin)
       whaleDiagnostics.push({ coin, market: 'spot', status: a.whale.apiStatus, tradesScanned: a.whale.tradesScanned, qualifyingTrades: a.whale.qualifyingTrades, biggestUsd: a.whale.biggestUsd, error: a.whale.apiError })
 
+      // Persist every qualifying trade returned by the bounded Bybit recent-trade window.
+      // The exchange endpoint is not a complete historical feed; diagnostics expose the returned window.
+      const persistWhaleTrades = async (activity: WhaleActivity, category: 'spot' | 'linear') => {
+        if (activity.qualifyingTradeRows.length === 0) return
+        const rows = activity.qualifyingTradeRows.map((trade) => ({
+          source_trade_id: category === 'linear' ? `linear:${trade.tradeId}` : trade.tradeId,
+          category,
+          coin,
+          side: trade.side,
+          amount_usd: trade.amountUsd,
+          price: trade.price,
+          created_at: trade.tradedAt,
+        }))
+        const { error } = await supabase.from('whale_events').upsert(rows, {
+          onConflict: 'source_trade_id',
+          ignoreDuplicates: true,
+        })
+        if (error) errors.push(`${coin} ${category} whale batch insert: ${error.message}`)
+        else whaleLogged.push(`${coin} ${category.toUpperCase()} saved ${rows.length} qualifying trades`)
+      }
+      await persistWhaleTrades(a.whale, 'spot')
+
       // Linear USDT perpetual trades are tracked separately; they do not affect Spot signal scoring.
       const linearWhale = await fetchWhaleActivity(coin, 'linear')
       whaleDiagnostics.push({ coin, market: 'linear', status: linearWhale.apiStatus, tradesScanned: linearWhale.tradesScanned, qualifyingTrades: linearWhale.qualifyingTrades, biggestUsd: linearWhale.biggestUsd, error: linearWhale.apiError })
-      if (linearWhale.biggestUsd > 0 && linearWhale.biggestSide && linearWhale.biggestTradeId && linearWhale.biggestTradeAt && linearWhale.biggestTradePrice !== null) {
-        const { error: linearWhaleErr } = await supabase.from('whale_events').upsert({
-          source_trade_id: `linear:${linearWhale.biggestTradeId}`,
-          category: 'linear',
-          coin, side: linearWhale.biggestSide,
-          amount_usd: linearWhale.biggestUsd, price: linearWhale.biggestTradePrice,
-          created_at: linearWhale.biggestTradeAt,
-        }, { onConflict: 'source_trade_id', ignoreDuplicates: true })
-        if (linearWhaleErr) errors.push(`${coin} linear whale insert: ${linearWhaleErr.message}`)
-        else whaleLogged.push(`${coin} LINEAR ${linearWhale.biggestSide} ${Math.round(linearWhale.biggestUsd)}`)
-      }
+      await persistWhaleTrades(linearWhale, 'linear')
       v2Report.push({
         coin, v1: a.signal, v1Score: Math.round(a.score),
         v2: a.v2.direction, v2Score: a.v2.score, v2Bias: a.v2.bias,
@@ -537,17 +551,7 @@ async function runCron() {
         }
       }
 
-      if (a.whale.biggestUsd > 0 && a.whale.biggestSide && a.whale.biggestTradeId && a.whale.biggestTradeAt && a.whale.biggestTradePrice !== null) {
-        const { error: whaleErr } = await supabase.from('whale_events').upsert({
-          source_trade_id: a.whale.biggestTradeId,
-          category: 'spot',
-          coin, side: a.whale.biggestSide,
-          amount_usd: a.whale.biggestUsd, price: a.whale.biggestTradePrice,
-          created_at: a.whale.biggestTradeAt,
-        }, { onConflict: 'source_trade_id', ignoreDuplicates: true })
-        if (whaleErr) errors.push(`${coin} whale insert: ${whaleErr.message}`)
-        else whaleLogged.push(`${coin} ${a.whale.biggestSide} ${Math.round(a.whale.biggestUsd)}`)
-      }
+
 
       if ((a.signal === 'BUY' || a.signal === 'SELL') && a.score >= RECORD_THRESHOLD && bybitTickerPrice !== null) {
         candidates.push({
