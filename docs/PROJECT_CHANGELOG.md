@@ -291,3 +291,18 @@ Her kayıt aşağıdaki alanları içerir:
 - **PR #89 CI:** Build Check run #603 kontrol anında `in_progress`; başarı iddia edilmez. PR açık, merge edilmedi, mergeable=true.
 - **Güvenlik:** Hiçbir PR merge edilmedi. Main, production, Vercel deploy/env, Supabase DB/schema/data, Edge Function deployment, cron veya secrets değiştirilmedi.
 - **Açık iş:** PR #89 CI sonucunu doğrula. Ardından PR #87/#88/#89 için ayrı review ve kullanıcı onayı bekle. Özellikle PR #87 merge/deploy olmadan balina arşiv iyileştirmesi canlı kabul edilmez.
+
+
+## Kayıt 0018 — PR #89 CI tamamlandı; ana sayfa SELL hesaplama riski doğrulandı
+
+- **Tarih/saat:** 2026-12-13T16:49:23+03:00 (Europe/Istanbul).
+- **İşlem türü:** GitHub PR/CI doğrulaması ve salt okunur kaynak kodu incelemesi.
+- **Repo:** `semihtoktas2018-byte/signal-magic-grab`.
+- **PR durumları:** #87 açık, merge edilmemiş, mergeable=true; head `556bef3b65380f606ff099145dcf6369a45edf3c`. #88 açık, merge edilmemiş, mergeable=true; head `6f19f7cc9b856bbad9f49c1b79b1c90f9abf55be`. #89 açık, merge edilmemiş, mergeable=true; head `60203265b35de2f260e0cd6f908762851ef294ca`. #86 güvenlik migration PR'ı da açık ve merge edilmemiş; head `485c4f42bef23e73db3e4317e742282d41590986`.
+- **CI kanıtı:** PR #87 head için Vercel Preview Comments, build, typecheck, deno-tests ve ikinci build check tamamlandı; hepsi success. PR #88 head için Vercel Preview Comments ve iki build check success. PR #89 head için iki build check success (run id 49117305934 ve ilişkili ikinci build check). Bunlar CI/build/test kontrolleridir; canlı ingestion, gerçek tarayıcı davranışı veya production kabul testi değildir.
+- **Kod incelemesi:** `src/routes/index.tsx` main branch'inde `MergedSignal` arayüzü yalnızca coin/signal/price/date/result/score içeriyor. `fetchMergedSignals()` `public_signal_feed` içinden `coin,signal,price,created_at,result,score` seçiyor; piyasa türü (spot/linear) taşınmıyor. `computeLive()` ise BUY dışındaki her sinyali short gibi ele alarak ters P&L, hedef, stop ve ilerleme hesaplıyor. Ana sayfa kartı bu değeri yüzde/P&L gibi gösteriyor. Bu nedenle PR #89'un etiket değişikliği SHORT ifadesini düzeltse de SELL için short yönlü P&L/TP/SL semantiğini düzeltmiyor.
+- **Değerlendirme:** KELTOŞ sinyal üretiminin ilgili akışı Bybit Spot OHLCV temelli olduğundan SELL'i otomatik olarak short pozisyon saymak güvenli değil. Ancak mevcut public feed şeması piyasa türünü taşımadığından karttaki her kaydın spot/linear bağlamı bu dosyadan tek başına kesinleştirilemiyor. Bu nedenle bu oturumda hesaplama kodu değiştirilmedi. Takip işi: sinyal kaynağı/market type veri sözleşmesini doğrula; SELL için gerçek getiri yerine tarafsız fiyat değişimi göster veya short metriklerini gizle; ancak kanıt ve test sonrası ayrı izole PR hazırla.
+- **Test/kanıt:** GitHub PR metadata ve commit check-runs API okundu; main `src/routes/index.tsx` kaynak kodu okundu. Bu oturumda yerel build veya browser testi çalıştırılmadı.
+- **Risk/etki:** Salt okunur inceleme. Hiçbir PR merge edilmedi; main, production, Vercel env/deployment, Supabase DB/schema/data, Edge Function, cron veya secret değiştirilmedi.
+- **Durum:** PR #87/#88/#89 CI yeşil ve review için hazır; PR #89 için ek semantik düzeltme ihtiyacı bulundu. Canlı sistemde hiçbir değişiklik yok.
+- **Sonraki adım:** Sinyal üretim ve `public_signal_feed` view şemasını karşılaştırarak market type bilgisinin kaynağını doğrula; ardından SELL kartı için güvenli gösterim değişikliğini ayrı branch/PR olarak hazırla. PR merge/deploy öncesi kullanıcı onayı al.
