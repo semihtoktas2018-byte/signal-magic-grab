@@ -113,16 +113,22 @@ async function fetchLivePrices(): Promise<Record<string, number>> {
 
 function computeLive(sig: MergedSignal, curPrice: number) {
   const entry = parseFloat(sig.price);
-  if (!entry || !curPrice) return null;
-  const isBuy = sig.signal === "BUY";
-  const pnlPct = isBuy ? ((curPrice - entry) / entry) * 100 : ((entry - curPrice) / entry) * 100;
-  const target = isBuy ? entry * (1 + TP_PCT) : entry * (1 - TP_PCT);
-  const stop = isBuy ? entry * (1 - SL_PCT) : entry * (1 + SL_PCT);
+  if (!Number.isFinite(entry) || entry <= 0 || !Number.isFinite(curPrice) || curPrice <= 0) return null;
+
+  // Spot SELL is an exit/avoid signal, not a short position.
+  // Show neutral market-price movement; do not invent short P&L, TP/SL or progress.
+  if (sig.signal !== "BUY") {
+    const priceChangePct = ((curPrice - entry) / entry) * 100;
+    return { type: "spot-sell" as const, priceChangePct, entry, currentPrice: curPrice };
+  }
+
+  const pnlPct = ((curPrice - entry) / entry) * 100;
+  const target = entry * (1 + TP_PCT);
+  const stop = entry * (1 - SL_PCT);
   const lo = Math.min(stop, target), hi = Math.max(stop, target);
   let progress = ((curPrice - lo) / (hi - lo)) * 100;
   progress = Math.max(0, Math.min(100, progress));
-  const toTarget = isBuy ? progress : 100 - progress;
-  return { pnlPct, target, stop, progress: toTarget, entry };
+  return { type: "buy" as const, pnlPct, target, stop, progress, entry, currentPrice: curPrice };
 }
 
 function AnimatedBrand() {
@@ -390,8 +396,12 @@ function Landing() {
               const cur = livePrices[s.coin];
               const live = cur ? computeLive(s, cur) : null;
               const isBuy = s.signal === "BUY";
-              const pnl = live?.pnlPct ?? 0;
-              const pnlColor = pnl >= 0 ? "#22c55e" : "#ef4444";
+              const displayedChange = live
+                ? (live.type === "buy" ? live.pnlPct : live.priceChangePct)
+                : null;
+              const changeColor = displayedChange === null
+                ? "#8a93a3"
+                : displayedChange >= 0 ? "#22c55e" : "#ef4444";
               return (
                 <div key={`${s.coin}-${s.date}-${i}`} className="live-card-l">
                   <div className="live-top-l">
@@ -402,18 +412,14 @@ function Landing() {
                     }}>
                       {isBuy ? "BUY" : "SELL"}
                     </span>
-                    {live ? (
-                      <span className="live-pnl-l" style={{ color: pnlColor }}>
-                        {pnl >= 0 ? "+" : ""}{pnl.toFixed(2)}%
-                      </span>
-                    ) : (
-                      <span className="live-pnl-l" style={{ color: "#8a93a3", fontSize: 12 }}>—</span>
-                    )}
+                    <span className="live-pnl-l" style={{ color: changeColor }}>
+                      {displayedChange === null ? "—" : `${displayedChange >= 0 ? "+" : ""}${displayedChange.toFixed(2)}%`}
+                    </span>
                   </div>
-                  {live && (
+                  {live && live.type === "buy" && (
                     <>
                       <div className="live-bar-wrap-l">
-                        <div className="live-bar-l" style={{ width: `${live.progress}%`, background: pnlColor }}></div>
+                        <div className="live-bar-l" style={{ width: `${live.progress}%`, background: changeColor }}></div>
                       </div>
                       <div className="live-meta-l">
                         <span>GİRİŞ {fmtNum(live.entry)}</span>
@@ -421,6 +427,13 @@ function Landing() {
                         <span>🛑 {fmtNum(live.stop)}</span>
                       </div>
                     </>
+                  )}
+                  {live && live.type === "spot-sell" && (
+                    <div className="live-meta-l">
+                      <span>GİRİŞ {fmtNum(live.entry)}</span>
+                      <span>GÜNCEL {fmtNum(live.currentPrice)}</span>
+                      <span>FİYAT DEĞİŞİMİ</span>
+                    </div>
                   )}
                 </div>
               );
