@@ -135,3 +135,17 @@ Her kayıt aşağıdaki alanları içerir:
 - **Durum:** Önceki Invalid supabaseUrl hatasına bağlanan üç URL değişkeninin formatı şu an geçerli görünüyor ve route'lar HTTP 200 dönüyor. Hatanın tarayıcıda tamamen çözüldüğü henüz ispatlanmadı; browser/client runtime testi açık.
 - **Ek mimari bulgu:** `docs/HISTORICAL_DATA_ARCHIVE_PLAN.md` mevcut 400 sinyal kaydının geçmiş sinyal denetimine imkân verdiğini, fakat her 5 dakikalık taramadaki eksiksiz özellik değerleri saklanmadığından geçmişte üretilmeyen kararların yeniden oynatılamayacağını söylüyor. Güvenilir V1/V2 replay için append-only feature snapshot tablosu ve cron yazımı gerekiyor. Whale event tablosu eksik/sparse olduğundan tam tarihsel whale-flow arşivi gibi kullanılamaz.
 - **Sonraki adım:** Önce browser/runtime doğrulaması; ardından mevcut PR #82 Bybit arşivini, feature snapshot ihtiyacını ve backtest pipeline'ını ayrı ayrı değerlendirmek. Snapshot migration/cron kodu izole PR olarak hazırlanabilir; canlı Supabase migration veya cron deployment açık kullanıcı onayı olmadan uygulanmaz.
+
+
+## Kayıt 0007 — Preview JavaScript bundle statik kontrolü ve performans riski notu
+
+- **Tarih/saat:** 2026-12-13T16:18:01 +03:00
+- **İşlem türü:** Preview statik artifact incelemesi ve risk değerlendirmesi
+- **Deployment:** dpl_4uuxSUQ7bDJopTiM4zB3DMxFsTzT; /signals HTML içindeki JS asset /assets/index-Dmu6_73f.js.
+- **Yapılan işlem:** Preview JS asset'i HTTP 200 ile alındı. Bundle içinde iki Supabase HTTPS URL eşleşmesi bulundu; ikisi de https://[project-ref].supabase.co biçimine uyuyor. Bundle'da VITE_SUPABASE_URL literal env placeholder'ı bulunmuyor; bu, Vite build-time substitution ile uyumlu. Gerçek URL/ref değerleri kayda yazılmadı.
+- **Kanıt sınırı:** Statik bundle kontrolü Supabase URL'nin build'e gömüldüğünü ve URL biçiminin geçerli olduğunu gösterir; tarayıcıda JavaScript hydration, Supabase bağlantısı, auth, veri sorgusu veya etkileşimlerin çalıştığını kanıtlamaz. Invalid supabaseUrl hatasının kullanıcı tarayıcısında tamamen çözüldüğü henüz kesinleştirilmedi.
+- **Performans riski:** SALES_HANDOVER.md içindeki 2026-11-19 tarihli tarihsel satıcı veritabanı denetimi 343 sinyal, 307 kapanmış sinyalde %44,3 hit rate ve sabit TP +2,5% / SL -2% ile yaklaşık -%0,01 brüt teorik EV/sinyal raporluyor. BUY 98 kapanmışta %19,4; SELL 209 kapanmışta %56,0. Bu eski snapshot güncel performans veya geleceğe yönelik tahmin değildir; fakat mevcut sinyal motorunun doğrulanmadan sermayeyle kullanılmaması gerektiğini gösteren önemli bir uyarıdır.
+- **Yatırım kullanım sınırı:** Spot piyasada SELL sinyali tek başına short pozisyon anlamına gelmez; mevcut satış sinyali çıkış/kaçınma bağlamında ele alınmalıdır. Sistem otomatik emir göndermez ve kazanç garantisi yoktur.
+- **Risk/etki:** Salt okunur. Kod, main, production, Vercel env/deployment, Supabase, secrets, cron veya veri değiştirilmedi.
+- **Durum:** Preview HTTP/asset katmanı olumlu; gerçek tarayıcı ve canlı veri kabul testi hâlâ açık. Backtest ve immutable snapshot ihtiyacı devam ediyor.
+- **Sonraki adım:** Tarayıcı/oturum testini destekleyen erişim sağlanınca client runtime ve Supabase auth/data sorgularını doğrula. Ardından Bybit arşivini kullanarak tarihsel replay'in hangi özellikleri gerçek tarihsel veriden üretilebileceğini belirle; geçmiş whale/funding/sentiment verisi olmayan dönemlerde bu faktörleri varmış gibi varsayma. Gerekirse feature snapshot migration/cron kodunu ayrı PR'da hazırla; canlı migration/cron rollout açık onay gerektirir.
