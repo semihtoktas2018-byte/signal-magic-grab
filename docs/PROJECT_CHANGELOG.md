@@ -215,3 +215,17 @@ Her kayıt aşağıdaki alanları içerir:
 - **Test/kanıt:** Supabase Management API ile proje, migration ve tablo metadatası okundu; `pg_class`, `pg_policies`, `pg_publication_tables`, `has_table_privilege` üzerinde yalnızca SELECT sorguları çalıştırıldı. Gerçek anon HTTP/PostgREST isteği, tarayıcı testi veya Realtime bağlantısı yapılmadı.
 - **Risk/etki:** Yalnızca okuma. Canlı DB, schema, RLS, grants, migration, data, Edge Function, cron, secrets, env veya deploy değiştirilmedi.
 - **Sonraki adım:** `kpk_signals` tablosu için anon/authenticated SELECT yetkisinin kaldırılmasının güvenli rollout planını hazırla: önce tüm frontend sorgularının `public_signal_feed` view'ına taşındığını doğrula, view owner/security semantics ve PostgREST davranışını kontrol et, preview'da anonim ve oturumlu testleri yap. Sonra kullanıcı onayıyla izole migration PR'ı hazırla; canlı DB'ye uygulama ayrıca onay gerektirir. Realtime gerekiyorsa view yerine güvenli event mekanizması tasarla; mevcut tabloları publication'a ekleme kararı ayrı değerlendirilsin.
+## Kayıt 0012 — Ham sinyal tablosu erişim kısıtlaması için izole PR
+
+- **Tarih:** 2026-12-13 16:26:09 +03:00 (GitHub PR oluşturma zamanı UTC 13:26:09).
+- **İşlem türü:** izole migration branch'i ve PR oluşturma; canlı DB değişikliği yok.
+- **Branch:** `security/restrict-public-kpk-signals-table`
+- **Base:** `main` @ `d71590f88a21ad3fb4bfb53ebed7aaa9e5a594e3`.
+- **Commit:** `485c4f42bef23e73db3e4317e742282d41590986`.
+- **Dosya:** `supabase/migrations/20261213150000_restrict_public_kpk_signals_table.sql`.
+- **Değişiklik:** `anon` ve `authenticated` rollerinden `public.kpk_signals` üzerindeki tüm tablo ayrıcalıklarını REVOKE; eski `Public can read signals` SELECT policy DROP. `public_signal_feed` view grants korunur; `service_role` yetkileri değiştirilmez.
+- **Gerekçe:** canlı katalog doğrudan raw table SELECT erişimini ve herkese açık SELECT policy'yi doğruladı. Browser tarafında bulunan sinyal sorguları `public_signal_feed` kullanıyor; cron tarafı server-side `service_role` ile `kpk_signals` kullanıyor.
+- **PR:** #86 https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/86 — açık, merge edilmedi. Oluşturulurken GitHub `mergeable=false` döndürdü; bunun conflict mi yoksa hesaplanmamış durum mu olduğu henüz doğrulanmadı. CI/check sonucu henüz alınmadı.
+- **Test:** migration henüz izole DB'de uygulanmadı; SQL syntax, view read, anon/authenticated direct table denial ve service_role cron erişimi çalıştırılarak test edilmedi. PR açılmış olması test/uygulama başarısı değildir.
+- **Risk/etki:** yalnızca GitHub branch ve PR değişti. Canlı Supabase migration, DB grants/policy, cron, Edge Function, secrets, env, Vercel veya production değiştirilmedi.
+- **Sonraki adım:** PR #86 mergeability ve CI durumunu kontrol et; migration'ı production dışı test DB'sinde uygulayıp şu kabul kriterlerini doğrula: anon/authenticated `kpk_signals` SELECT reddedilir; anon/authenticated `public_signal_feed` SELECT başarılı; service_role cron read/write başarılı. Production uygulama için ayrıca Semih'in açık onayı gerekir.
