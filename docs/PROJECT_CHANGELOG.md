@@ -365,3 +365,17 @@ Her kayıt aşağıdaki alanları içerir:
 - **Değişiklik/etki:** Salt okunur kaynak/doküman incelemesi ve changelog güncellemesi. Uygulama kodu, main, production, Supabase, Vercel env, cron, secrets veya kullanıcı verisi değiştirilmedi.
 - **Durum:** SELL semantiğinin ürün düzeyinde eksik tanımı tespit edildi; teorik performans modeli dokümante edilen kapsamla uyumlu görünüyor. PR #89/#90 için Vercel Preview doğrulaması kota nedeniyle bekliyor. Merge/deploy yok.
 - **Sonraki adım:** Vercel'in ücretsiz deployment kotası yeniden açılınca Preview'ı tekrar dene; ücretli yükseltme önermeden önce mevcut ücretsiz limit penceresini bekle. PR #89 ve #90'ı kullanıcı onayı olmadan birleştirme.
+
+
+## Kayıt 0023 — Supabase URL ortam değişkenleri ve PR #83/#84 yeniden kontrol edildi
+
+- **Tarih/saat:** 2026-12-15T00:20:00+03:00 (Europe/Istanbul; oturum kontrol zamanı).
+- **Repo:** `semihtoktas2018-byte/signal-magic-grab`.
+- **Kaynaklar:** KELTOŞ `MASTER_PROJECT_GUIDE.md`; Vercel proje metadata, environment-variable metadata/decrypted URL validation, deployment metadata; GitHub PR #83/#84, ilgili CI kontrolleri ve `feat/unified-market-navigation` branch kaynakları.
+- **PR durumu:** #83 `fix/bist-auth-middleware-import` açık, merge edilmedi, mergeable=true. #84 `feat/unified-market-navigation` açık, merge edilmedi, mergeable=true. PR #84 build kontrolleri başarılı.
+- **Preview:** #84 commit `61df50e1f6fab4486b1d138d09085d71b6f07a4f` için deployment `dpl_4uuxSUQ7bDJopTiM4zB3DMxFsTzT` READY ve preview hedefli olarak döndü. Deployment metadata/READY durumu tarayıcıdaki uygulama davranışını kanıtlamaz.
+- **Environment metadata:** `SUPABASE_URL`, `VITE_SUPABASE_URL` ve `VITE_KELTOS_DATA_SUPABASE_URL` değişkenleri mevcut. Decrypted değerler yalnızca bellekte doğrulandı; üçü de `https://<project-ref>.supabase.co` biçimine uyuyor, boşluk veya çevreleyen tırnak yok. Kullanıcıya hiçbir secret/key değeri aktarılmadı. URL değişkenlerinde bu oturumda hiçbir değişiklik yapılmadı.
+- **Kod incelemesi:** Auth client `VITE_SUPABASE_URL` (SSR fallback `SUPABASE_URL`) kullanıyor; public data client `VITE_KELTOS_DATA_SUPABASE_URL` kullanıyor. Her iki client'ın kaynak kodu incelendi. İncelenen URL değerlerinin biçimi geçerli olduğundan, önceki `Invalid supabaseUrl` hatasının mevcut kök nedeni yalnızca Vercel env metadata'sından kesinleştirilemedi. Preview route'larının gerçek tarayıcı/console testi bu oturumda yapılamadı; genel web erişim aracı Vercel preview URL'sini açamadı ve mevcut bağlı araçlarda bağımsız browser otomasyonu bulunamadı.
+- **Önemli ayrım:** URL env değişkenleri şu an biçim olarak doğru görünse de bu, ilgili deployment'ın build sırasında aynı değerleri aldığı veya uygulamanın çalıştığı anlamına gelmez. #84 preview'da `/`, `/signals`, `/performance`, `/whale`, `/radar`, `/exchange`, `/borsa` route smoke testleri hâlâ bekliyor.
+- **Değişiklik/etki:** Yalnızca salt okunur inceleme ve bu changelog kaydı. Uygulama kodu, main, production, Vercel environment variables, Supabase DB/schema/data, cron, secrets veya ücretli servis değiştirilmedi. Merge/deploy tetiklenmedi.
+- **Sonraki adım:** Kullanıcı tarafında mevcut #84 Preview URL'sinde route/console doğrulaması yapılmalı veya gerçek browser otomasyonu erişilebilir olduğunda aynı testler yürütülmeli. Hata tekrar ederse console stack ile hangi Supabase client'ın çağrıldığı belirlenmeden env değerleri değiştirilmemeli. Kripto route'ları doğrulanmadan yeni özellik veya BIST entegrasyon genişletmesi yapılmamalı.
