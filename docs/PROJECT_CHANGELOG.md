@@ -404,3 +404,14 @@ Her kayıt aşağıdaki alanları içerir:
 - **Kısıt:** Kullanıcı mobilde. Bu oturumda masaüstü tarayıcı/DevTools veya bağımsız browser otomasyonu kullanılmadı. Doğru preview adresi açıldı bilgisi kullanıcıdan alındı; /, /signals, /performance, /whale, /radar, /exchange, /borsa için route smoke test sonucu yok.
 - **Değişiklik/etki:** Salt okunur GitHub/Vercel/Library incelemesi ve bu changelog kaydı. Uygulama kodu, main, production, Vercel env, Supabase DB/schema/data, cron veya secrets değiştirilmedi; ücretli kaynak kullanılmadı.
 - **Sonraki adım:** Kodda iki client'ın hangi route/component tarafından ilk çağrıldığını takip et; hatanın tam kaynağına göre yalnızca ilgili client'ta güvenli URL doğrulaması/hata mesajı tasarla ve ayrı PR'da test et. Kullanıcıdan telefonda DevTools açmasını isteme.
+
+
+## Kayıt 0026 — Vercel Google OAuth 404 için Supabase OAuth PR'ı açıldı
+
+- **Tarih/saat:** 2026-12-15T22:25:00+03:00 (Europe/Istanbul).
+- **Kanıt:** Kullanıcının ekran görüntüsünde Vercel origin üzerinde `/~oauth/initiate?provider=google...` isteği 404 dönüyor. #84 branch'indeki `src/routes/login.tsx` Google giriş handler'ı `lovable.auth.signInWithOAuth("google", { redirect_uri: ... })` çağırıyordu. `src/integrations/lovable/index.ts` bu çağrıyı `@lovable.dev/cloud-auth-js` ile Lovable OAuth başlatıcısına iletiyor. Vercel'de bu Lovable başlangıç rotası bulunmadığından 404 gözlemiyle kaynak kodu uyumlu.
+- **Değişiklik:** İzole branch `fix/google-oauth-supabase-vercel`, base `feat/unified-market-navigation` commit `61df50e1f6fab4486b1d138d09085d71b6f07a4f` üzerinden açıldı. Yalnızca `src/routes/login.tsx` değiştirildi: Lovable auth import'u kaldırıldı; Google butonu Supabase `auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/login" } })` kullanacak şekilde değiştirildi. E-posta/şifre, kayıt ve şifre sıfırlama akışlarına dokunulmadı.
+- **PR:** #91 — https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/91; branch `fix/google-oauth-supabase-vercel`; commit `9df7452c30d7dc3c318cdc476fdeb71f21f8b2a2`; base `feat/unified-market-navigation`; açık ve merge edilmemiş. Commit workflow sorgusunda henüz workflow run dönmedi; CI sonucu bekleniyor.
+- **Sınırlar:** Supabase Auth Google provider etkinliği ve Google Cloud'daki Supabase callback URI ayarları dış sistem konfigürasyonudur; bu PR bunları değiştirmez ve OAuth round-trip henüz test edilmedi. Preview deployment ve gerçek Google giriş testi olmadan düzeldi denemez.
+- **Etki/güvenlik:** Yalnızca izole feature branch ve PR. `main`, production, Vercel environment variables, Supabase DB/schema/settings, Google Cloud ayarları, cron, secrets ve kullanıcı verisi değiştirilmedi. Ücretli araç kullanılmadı.
+- **Sonraki adım:** PR CI sonucunu kontrol et. Preview açılabildiğinde Supabase OAuth redirect URL ve provider ayarlarını doğrula; ardından Google girişini uçtan uca test et. Kullanıcı onayı olmadan merge/production deploy yok.
