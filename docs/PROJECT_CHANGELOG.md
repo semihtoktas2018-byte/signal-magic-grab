@@ -510,3 +510,19 @@ Her kayıt aşağıdaki alanları içerir:
 - **Kapsam:** Kaynak kod/commit değiştirilmedi; yalnızca mevcut main commit'i yeniden build edildi. Supabase Dashboard/DB/auth config, Google Cloud, Lovable yayını ve NeArıyosan projesi değiştirilmedi.
 - **Test sınırı:** Vercel build ve alias READY doğrulandı. Gerçek tarayıcıda Google login, email login, session persistence ve logout henüz test edilmedi; girişin kesin düzeldiği iddia edilmez.
 - **Sonraki adım:** Kullanıcı Production URL'de yeni oturum açarak Google ve e-posta girişini, sayfa yenileme sonrası oturumu ve logout'u test etsin. Yeni hata olursa console/network kayıtlarıyla izole et.
+
+
+## Kayıt 0035 — Production /borsa SSR hatasının kök nedeni doğrulandı
+
+- **Tarih/saat:** 2026-12-16T01:55:00+03:00 (Europe/Istanbul; oturum zamanı).
+- **İşlem türü:** Production runtime log incelemesi ve GitHub kod karşılaştırması.
+- **Kullanıcı kanıtı:** Production alias `https://keltos-borsa-analytics.vercel.app/borsa` adresinde Vercel genel hata ekranı görüldü.
+- **Deployment:** Production alias sorgusu READY deployment `dpl_5xupd8VLfT4ivDGBKB36kP6Wh16T` döndürdü; main commit `d71590f88a21ad3fb4bfb53ebed7aaa9e5a594e3`.
+- **Kesin runtime kanıtı:** Production runtime logunda `GET /borsa` isteği için `Error in renderToReadableStream: ReferenceError: requireSupabaseAuth is not defined` kaydı bulundu. Hata SSR sırasında `/var/task/_ssr/borsa-Cv2FylXW.mjs:35:16` noktasında oluşuyor. Bu, kullanıcının ekranındaki Vercel genel hata sayfasının doğrudan nedenidir.
+- **Kaynak kod karşılaştırması:** Main `src/lib/api/bist.functions.ts` dosyasında `requireSupabaseAuth` importu yok; aynı dosya middleware'i `.middleware([requireSupabaseAuth])` ile çağırıyor. Branch `fix/bist-auth-middleware-import` dosyasında `import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";` satırı mevcut.
+- **PR:** #83 — https://github.com/semihtoktas2018-byte/signal-magic-grab/pull/83. GitHub araması PR'ı açık olarak döndürdü. PR açıklaması da bu eksik importu tek satırla eklediğini belirtiyor. Merge veya Production deploy yapılmadı.
+- **Ayrım:** Bu hata Google OAuth akışından bağımsızdır. Google OAuth için açık PR #91/#92 incelemesi ayrı konudur. Kullanıcının e-posta ile giriş yapabilmesi bu SSR import hatasını ortadan kaldırmaz.
+- **Test/kanıt:** Vercel runtime error logu, Production deployment metadata'sı, GitHub main ve fix branch dosyalarının karşılaştırması. Bu oturumda PR #83 CI sonucu yeniden kontrol edilmedi; browser testi yapılmadı.
+- **Risk/etki:** Salt okunur teşhis. Kod, PR durumu, main, Production deployment/alias, Vercel env, Supabase ve Google Cloud ayarları değiştirilmedi.
+- **Durum:** `/borsa` SSR hatasının kök nedeni kesin olarak bulundu; düzeltme PR #83'te mevcut ancak henüz main'e alınmadı.
+- **Sonraki adım:** Kullanıcının açık onayı olmadan PR #83 merge edilmez veya Production deploy başlatılmaz. Onay sonrası PR/CI son kez kontrol edilip yalnızca bu minimal import düzeltmesi Production'a taşınır; ardından `/borsa` gerçek tarayıcıda doğrulanır.
