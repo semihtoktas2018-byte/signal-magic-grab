@@ -464,3 +464,14 @@ Her kayıt aşağıdaki alanları içerir:
 - **Teknik yorum:** URL fragment'i OAuth dönüşüyle uyumlu; hata sonrası token'ın uygulamada işlenmesi/hydration veya yönlendirme adımında sorun olabileceği araştırılmalı. Bu ekran tek başına kesin kök neden belirlemez. HTTP 200 ve build başarısı tarayıcı taraflı hatayı dışlamaz.
 - **Değişiklik/etki:** Sadece GitHub PR/Preview okumaları yapıldı. Kod, main, Production alias/deployment, Supabase Auth ayarları/oturumları, Vercel env veya Google Cloud ayarları değiştirilmedi. Ücretli sandbox/desktop açılmadı.
 - **Sonraki adım:** Kullanıcıya mevcut oturumları Supabase Auth üzerinden geçersizleştirme/revoke etme; ardından #92 Preview üzerinde test yapma. Production'a merge/deploy, kullanıcı onayı olmadan yapılmayacak.
+
+
+## Kayıt 0031 — Lovable dağıtımında çıkış sorunu da doğrulandı
+
+- **Tarih/saat:** 2026-12-15T23:15:00+03:00 (Europe/Istanbul).
+- **Kullanıcı kanıtı:** Kullanıcı `https://keltos-signal-importer.lovable.app/signals` adresinde oturum açılmış sinyal terminali ve `Çıkış Yap` düğmesini gösteren ekran görüntüsü paylaştı; kullanıcı bu sürümde de çıkış yapamadığını belirtti. Bu, Vercel'den ayrı bir Lovable dağıtımında da auth lifecycle sorunu bulunduğunu gösterir.
+- **Main kod incelemesi:** `src/routes/signals.tsx` içindeki mevcut `handleLogout` yalnızca `await supabase.auth.signOut(); navigate({to:"/login"});` yapıyor. Hata yakalama, kullanıcıya hata bildirimi veya `SIGNED_OUT` oturum olayı dinleyicisi yok. signOut hata fırlatırsa yönlendirme çalışmaz; Supabase hata nesnesi döndürüp kontrol edilmezse uygulama gerçekte çıkış yapmamışken login'e yönlendirme riski de vardır.
+- **Google akışı:** Main `src/routes/login.tsx` hâlâ `lovable.auth.signInWithOAuth("google", {redirect_uri: window.location.origin + "/login"})` kullanıyor. Bu, Lovable sürümünün kendi auth başlatıcısını kullanmaya devam ettiğini doğrular; Vercel PR #91/#92'deki native Supabase OAuth düzeltmesi main'e henüz taşınmamıştır.
+- **Ayrı dağıtım notu:** PR #91 Preview tabanlı `feat/unified-market-navigation`; PR #92 Production/main tabanlı `main`. Her ikisi açık ve merge edilmemiş. PR #92 logout handler'ı hata kontrolü, hata mesajı ve SIGNED_OUT dinleyicisi ekliyor. Bu değişiklikler Lovable dağıtımına kendiliğinden uygulanmış sayılmaz; Lovable yayın/bağlantı akışı ayrıca doğrulanmalıdır.
+- **Sonuç:** Kullanıcının iki sürümde de giriş/çıkış sorunu olduğu bildirimiyle uyumlu kod kanıtı bulundu. Lovable dağıtımı için ayrı canlı test ve yayın doğrulaması gereklidir. Henüz hiçbir PR merge edilmedi; Lovable publish, Vercel Production, Supabase ayarları/oturumları, main veya kullanıcı hesabı değiştirilmedi.
+- **Sonraki adım:** PR #92'nin logout lifecycle düzeltmesini ve Google/email flow düzeltmelerini gözden geçir; kullanıcı onayıyla ana sürüme taşıma/dağıtım planını netleştir. Ardından Lovable ve Vercel dağıtımlarında Google, email sign-in/register, recovery, session persistence ve logout için ayrı E2E test yap.
