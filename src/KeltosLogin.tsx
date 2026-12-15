@@ -10,6 +10,8 @@ interface KeltosLoginProps {
   onGoogleLogin?: () => void | Promise<void>;
   onForgotPassword?: (email: string) => void | Promise<void>;
   onRegister?: (values: LoginValues) => Promise<RegisterResult>;
+  onUpdatePassword?: (password: string) => void | Promise<void>;
+  recoveryMode?: boolean;
 }
 
 function messageOf(err: unknown, fallback: string) {
@@ -19,7 +21,7 @@ function messageOf(err: unknown, fallback: string) {
   return value?.message || value?.error_description || fallback;
 }
 
-export default function KeltosLogin({ onLogin, onGoogleLogin, onForgotPassword, onRegister }: KeltosLoginProps) {
+export default function KeltosLogin({ onLogin, onGoogleLogin, onForgotPassword, onRegister, onUpdatePassword, recoveryMode = false }: KeltosLoginProps) {
   const brand = useBranding();
   const [mode, setMode] = useState<"login" | "forgot" | "register">("login");
   const [email, setEmail] = useState("");
@@ -30,6 +32,10 @@ export default function KeltosLogin({ onLogin, onGoogleLogin, onForgotPassword, 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const resetMessages = () => { setError(""); setNotice(""); };
+
+  useEffect(() => {
+    if (recoveryMode) { resetMessages(); setMode("reset"); }
+  }, [recoveryMode]);
 
   const submitLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); resetMessages();
@@ -64,6 +70,19 @@ export default function KeltosLogin({ onLogin, onGoogleLogin, onForgotPassword, 
     finally { setBusy(""); }
   };
 
+  const submitUpdatePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); resetMessages();
+    if (!password || password.length < 8) { setError("Şifre en az 8 karakter olmalıdır."); return; }
+    if (password !== confirmPassword) { setError("Şifreler eşleşmiyor."); return; }
+    if (!onUpdatePassword) { setError("Şifre güncelleme şu anda kullanılamıyor."); return; }
+    setBusy("reset");
+    try {
+      await onUpdatePassword(password);
+      setNotice("Şifren güncellendi.");
+    } catch (err) { setError(messageOf(err, "Şifre güncellenemedi. Bağlantıyı yeniden talep et.")); }
+    finally { setBusy(""); }
+  };
+
   const submitGoogle = async () => {
     if (!onGoogleLogin) return;
     resetMessages(); setBusy("google");
@@ -95,7 +114,7 @@ export default function KeltosLogin({ onLogin, onGoogleLogin, onForgotPassword, 
         </section>
         <section className="kt-card">
           <div className="kt-card-topline" />
-          <header className="kt-card-heading"><span className="kt-card-eyebrow">{brand.brand_name || "Market Analysis Terminal"}</span><h2>{mode === "login" ? "Hesabına giriş yap" : mode === "forgot" ? "Şifreni sıfırla" : "Hesabını oluştur"}</h2><p>{mode === "login" ? "Piyasa ekranına kaldığın yerden devam et." : mode === "forgot" ? "E-posta adresine sıfırlama bağlantısı gönderelim." : "Yeni hesabını oluşturmak için bilgilerini gir."}</p></header>
+          <header className="kt-card-heading"><span className="kt-card-eyebrow">{brand.brand_name || "Market Analysis Terminal"}</span><h2>{mode === "login" ? "Hesabına giriş yap" : mode === "forgot" ? "Şifreni sıfırla" : mode === "reset" ? "Yeni şifreni belirle" : "Hesabını oluştur"}</h2><p>{mode === "login" ? "Piyasa ekranına kaldığın yerden devam et." : mode === "forgot" ? "E-posta adresine sıfırlama bağlantısı gönderelim." : mode === "reset" ? "Hesabın için yeni bir şifre oluştur." : "Yeni hesabını oluşturmak için bilgilerini gir."}</p></header>
           {error && <div className="kt-feedback kt-feedback-error" role="alert">{error}</div>}
           {notice && <div className="kt-feedback kt-feedback-success" role="status">{notice}</div>}
           {mode === "login" && <form className="kt-form" onSubmit={submitLogin} noValidate>
@@ -108,6 +127,13 @@ export default function KeltosLogin({ onLogin, onGoogleLogin, onForgotPassword, 
             <label className="kt-label" htmlFor="kt-forgot-email">E-POSTA ADRESİ</label><div className="kt-input-wrap"><Mail aria-hidden="true" /><input id="kt-forgot-email" type="email" autoComplete="email" placeholder="ornek@mail.com" value={email} onChange={(event) => setEmail(event.target.value)} /></div>
             <button className="kt-submit" type="submit" disabled={isBusy}>{busy === "forgot" ? <Loader2 className="kt-spinner" size={17} /> : null}SIFIRLAMA BAĞLANTISI GÖNDER</button>
             <button className="kt-back" type="button" onClick={() => { resetMessages(); setMode("login"); }}><ArrowLeft size={14} /> Giriş ekranına dön</button>
+          </form>}
+          {mode === "reset" && <form className="kt-form" onSubmit={submitUpdatePassword} noValidate>
+            <label className="kt-label" htmlFor="kt-reset-password">YENİ ŞİFRE (EN AZ 8 KARAKTER)</label>
+            <div className="kt-input-wrap"><Lock aria-hidden="true" /><input id="kt-reset-password" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Yeni şifren" value={password} onChange={(event) => setPassword(event.target.value)} /><button className="kt-eye" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+            <label className="kt-label" htmlFor="kt-reset-confirm">ŞİFRE TEKRARI</label>
+            <div className="kt-input-wrap"><Lock aria-hidden="true" /><input id="kt-reset-confirm" type="password" autoComplete="new-password" placeholder="Yeni şifreni tekrar gir" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></div>
+            <button className="kt-submit" type="submit" disabled={isBusy}>{busy === "reset" ? <Loader2 className="kt-spinner" size={17} /> : null}{busy === "reset" ? "ŞİFRE GÜNCELLENİYOR" : "ŞİFREMİ GÜNCELLE"}</button>
           </form>}
           {mode === "register" && <form className="kt-form" onSubmit={submitRegister} noValidate>
             <label className="kt-label" htmlFor="kt-register-email">E-POSTA ADRESİ</label><div className="kt-input-wrap"><Mail aria-hidden="true" /><input id="kt-register-email" type="email" autoComplete="email" placeholder="ornek@mail.com" value={email} onChange={(event) => setEmail(event.target.value)} /></div>
