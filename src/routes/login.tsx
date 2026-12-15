@@ -82,7 +82,7 @@ function LoginPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/login?flow=recovery`,
+        redirectTo: `${window.location.origin}/login`,
       },
     });
     if (error) throw error;
@@ -90,7 +90,7 @@ function LoginPage() {
 
   const handleForgotPassword = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${window.location.origin}/login?flow=recovery`,
     });
     if (error) throw error;
   };
