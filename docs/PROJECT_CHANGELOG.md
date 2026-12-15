@@ -415,3 +415,14 @@ Her kayıt aşağıdaki alanları içerir:
 - **Sınırlar:** Supabase Auth Google provider etkinliği ve Google Cloud'daki Supabase callback URI ayarları dış sistem konfigürasyonudur; bu PR bunları değiştirmez ve OAuth round-trip henüz test edilmedi. Preview deployment ve gerçek Google giriş testi olmadan düzeldi denemez.
 - **Etki/güvenlik:** Yalnızca izole feature branch ve PR. `main`, production, Vercel environment variables, Supabase DB/schema/settings, Google Cloud ayarları, cron, secrets ve kullanıcı verisi değiştirilmedi. Ücretli araç kullanılmadı.
 - **Sonraki adım:** PR CI sonucunu kontrol et. Preview açılabildiğinde Supabase OAuth redirect URL ve provider ayarlarını doğrula; ardından Google girişini uçtan uca test et. Kullanıcı onayı olmadan merge/production deploy yok.
+
+
+## Kayıt 0027 — Google OAuth düzeltmesi CI ve Vercel Preview aşamalarını geçti
+
+- **Tarih/saat:** 2026-12-15T22:27:00+03:00 (Europe/Istanbul).
+- **PR:** #91 `fix/google-oauth-supabase-vercel` → `feat/unified-market-navigation`; commit `9df7452c30d7dc3c318cdc476fdeb71f21f8b2a2`. PR yeniden okundu; diff yalnızca `src/routes/login.tsx` dosyasında Lovable OAuth helper yerine Supabase Auth `signInWithOAuth` kullanıldığını doğruluyor. PR açık, merge edilmemiş, mergeable=true.
+- **CI:** Commit için GitHub Actions `Build Check` run #617 (run ID `49627175678`) tamamlandı, conclusion `success`. PR event sorgusunda workflow görünmedi; push event run başarıyla tamamlanmış.
+- **Vercel Preview:** Vercel bot PR yorumunda deployment READY bildirdi: `https://keltos-borsa-analytics-git-fix-91c887-semihs-projects-2c0554f0.vercel.app`, deployment `CViAJp7qxETmsYHQRi58xVXrSZME`. Bu build'in deploy edildiğini doğrular; OAuth round-trip'i doğrulamaz.
+- **Doğrulama sınırı:** Henüz gerçek Google buton tıklaması, Google consent ekranı, Supabase callback ve uygulamaya geri dönüş test edilmedi. Supabase Google provider ayarı ve Google Cloud redirect URI kontrol edilmedi/değiştirilmedi. Bunlar hatanın kalan olası konfigürasyon bağımlılıklarıdır.
+- **Değişiklik/etki:** Bu kayıt dışında yalnızca GitHub/Vercel salt okunur kontrolleri. PR #91'deki mevcut feature branch değişikliği korunuyor; main, production, Supabase, Google Cloud, env, secrets ve kullanıcı verisi değiştirilmedi. PR merge edilmedi.
+- **Sonraki adım:** Kullanıcı PR #91 Preview üzerinde Google ile devam et butonunu tıklayarak uçtan uca testi yapsın; açılan ekran/URL veya hata metniyle kalan callback/provider konfigürasyonunu teşhis et. Test geçmeden merge yok.
