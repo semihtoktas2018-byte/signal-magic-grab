@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { analyzeBistCompany, validateBistInput, type BistFinancialInput } from "../bist/financial";
 import { analyzeFootnotes, validateFootnoteReview, type FootnoteReview } from "../bist/footnotes";
 
