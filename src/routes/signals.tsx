@@ -315,6 +315,7 @@ function SignalTerminal() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [refreshError, setRefreshError] = useState(false);
   const [lang, setLang] = useState<LangCode>(getLang());
+  const [logoutError, setLogoutError] = useState("");
 
   const t = (key: string) => translations[key]?.[lang] || key;
 
@@ -324,16 +325,28 @@ function SignalTerminal() {
   }, [lang]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        navigate({ to: "/login" });
-      }
+    let active = true;
+    void supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (active && !error && !session) void navigate({ to: "/login", replace: true });
     });
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (active && event === "SIGNED_OUT") void navigate({ to: "/login", replace: true });
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate({ to: "/login" });
+    setLogoutError("");
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setLogoutError("Güvenli çıkış tamamlanamadı. Bağlantını kontrol edip tekrar dene.");
+      console.error("[Auth] Sign-out failed:", error);
+      return;
+    }
+    await navigate({ to: "/login", replace: true });
   };
 
   useEffect(() => {
@@ -975,6 +988,8 @@ function SignalTerminal() {
           <button className="logout-btn" onClick={handleLogout}>{t("logout")}</button>
         </div>
       </nav>
+
+      {logoutError && <div role="alert" className="mx-4 mt-3 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{logoutError}</div>}
 
       {loading ? (
         <div className="loading">⏳ {t("loading")}...</div>

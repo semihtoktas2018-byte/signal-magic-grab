@@ -27,6 +27,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const navigate = useNavigate();
   const [lang, setLang] = useState<LangCode>(getLang());
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const t = (key: string) => translations[key]?.[lang] || key;
 
   useEffect(() => {
@@ -36,13 +37,32 @@ function LoginPage() {
 
   useEffect(() => {
     let active = true;
+    const isRecoveryRedirect = new URLSearchParams(window.location.search).get("flow") === "recovery";
+    if (isRecoveryRedirect) setRecoveryMode(true);
+
     const redirectSignedIn = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (active && data.session) await navigate({ to: "/signals" });
+      const { data, error } = await supabase.auth.getSession();
+      if (!active || error) return;
+      if (isRecoveryRedirect && data.session) {
+        setRecoveryMode(true);
+        return;
+      }
+      if (data.session) await navigate({ to: "/signals", replace: true });
     };
     void redirectSignedIn();
+
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (active && event === "SIGNED_IN" && session) void navigate({ to: "/signals" });
+      if (!active) return;
+      if (event === "PASSWORD_RECOVERY") {
+        setRecoveryMode(true);
+        return;
+      }
+      if (event === "SIGNED_IN" && session && !isRecoveryRedirect) {
+        void navigate({ to: "/signals", replace: true });
+      }
+      if (event === "SIGNED_OUT") {
+        void navigate({ to: "/login", replace: true });
+      }
     });
     return () => {
       active = false;
@@ -56,25 +76,29 @@ function LoginPage() {
       password: values.password,
     });
     if (error) throw error;
-    navigate({ to: "/signals" });
+    await navigate({ to: "/signals", replace: true });
   };
 
   const handleGoogleLogin = async () => {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/login`,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/login` },
     });
-    if (result.error) throw result.error;
-    if (result.redirected) return;
-
-    const { data } = await supabase.auth.getSession();
-    if (data.session) await navigate({ to: "/signals" });
+    if (error) throw error;
   };
 
   const handleForgotPassword = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${window.location.origin}/login?flow=recovery`,
     });
     if (error) throw error;
+  };
+
+  const handleUpdatePassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    setRecoveryMode(false);
+    await navigate({ to: "/signals", replace: true });
   };
 
   const handleRegister = async (values: LoginValues) => {
@@ -119,6 +143,8 @@ function LoginPage() {
         onGoogleLogin={handleGoogleLogin}
         onForgotPassword={handleForgotPassword}
         onRegister={handleRegister}
+        onUpdatePassword={handleUpdatePassword}
+        recoveryMode={recoveryMode}
       />
     </>
   );
